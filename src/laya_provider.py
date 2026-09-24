@@ -3,7 +3,7 @@ import time
 from laya import Router
 from pydantic import BaseModel
 
-from .approaches import CURRENT, QUESTIONS, Approach
+from .approaches import CURRENT, QUESTIONS, Approach, Ensemble
 from .telemetry import Telemetry
 
 class LayaOutcome(BaseModel):
@@ -12,18 +12,22 @@ class LayaOutcome(BaseModel):
 
 class LayaProvider:
 
-    def __init__(self, approach: Approach = CURRENT, router: Router | None = None, telemetry: Telemetry | None = None):
-        self._approach = approach
-        self._question = QUESTIONS[approach.question]
+    def __init__(self, approach: Approach | Ensemble = CURRENT, router: Router | None = None, telemetry: Telemetry | None = None):
+        self._members = approach.members if isinstance(approach, Ensemble) else (approach,)
         self.telemetry = telemetry or Telemetry()
         self._router = router or Router(hooks=[self.telemetry])
-        if approach.model not in self.telemetry.load_ms:
+        for model in {member.model for member in self._members} - set(self.telemetry.load_ms):
             started = time.perf_counter()
-            self._router.load(approach.model)
-            self.telemetry.load_ms[approach.model] = round((time.perf_counter() - started) * 1000, 1)
+            self._router.load(model)
+            self.telemetry.load_ms[model] = round((time.perf_counter() - started) * 1000, 1)
 
     def provide(self, comment: str, code: str, target: int = 0, language: str = "python") -> list[LayaOutcome]:
-        state = self._approach.state(comment, code.split("\n"), target, language)
-        answers = self._router.predict(state, self._question.questions, model=self._approach.model)["answers"]
+        usefulness, reason = [], None
+        for member in self._members:
+            question = QUESTIONS[member.question]
+            state = member.state(comment, code.split("\n"), target, language)
+            answers = self._router.predict(state, question.questions, model=member.model)["answers"]
+            usefulness.append(question.usefulness(answers))
+            reason = reason or question.reason(answers)
 
-        return [LayaOutcome(usefulness=self._question.usefulness(answers), reason=self._question.reason(answers))]
+        return [LayaOutcome(usefulness=sum(usefulness) / len(usefulness), reason=reason)]

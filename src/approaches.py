@@ -168,5 +168,26 @@ for (i, instructions), (u, useful), (r, redundant) in product(AB_INSTRUCTIONS.it
         lambda a: a["q"]["probabilities"]["A"],
     )
 
+@dataclass(frozen=True)
+class Ensemble:
+    members: tuple[Approach, ...]
+
+    @property
+    def name(self) -> str:
+        return " + ".join(member.name for member in self.members)
+
 APPROACHES = {a.name: a for a in (Approach(*combo) for combo in product(MODELS, QUESTIONS, FORMATS, WINDOWS))}
-CURRENT = APPROACHES["typed-decisions/ab-i0a0b1/json/none"]
+
+COMMENT_ONLY = APPROACHES["typed-decisions/ab-i0a0b1/json/none"]
+CODE_AWARE = [APPROACHES[name] for name in (
+    "typed-decisions/choice_ab_delete/labelled/line",
+    "typed-decisions/choice_ab/labelled/pm2",
+    "typed-decisions/choice_ab/labelled/full",
+    "typed-decisions/ab-i0a0b1/json/line",
+    "typed-decisions/ab-i0a0b1/json/pm2",
+    "english/choice_ab/labelled/pm2",
+)]
+for ensemble in (Ensemble((COMMENT_ONLY, member)) for member in CODE_AWARE):
+    APPROACHES[ensemble.name] = ensemble
+
+CURRENT = COMMENT_ONLY

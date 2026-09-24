@@ -1,0 +1,168 @@
+[
+  {
+    "useful": true,
+    "comment": "Timeout in seconds",
+    "code": [
+      "TIMEOUT = 30"
+    ],
+    "note": "context probe: the code hides this"
+  },
+  {
+    "useful": false,
+    "comment": "Timeout in seconds",
+    "code": [
+      "TIMEOUT_SECONDS = 30"
+    ],
+    "note": "context probe: the code already shows this"
+  },
+  {
+    "useful": true,
+    "comment": "Sorted by date",
+    "code": [
+      "events = fetch_events(user)"
+    ],
+    "note": "context probe: the code hides this"
+  },
+  {
+    "useful": false,
+    "comment": "Sorted by date",
+    "code": [
+      "events = sorted(fetch_events(user), key=lambda e: e.date)"
+    ],
+    "note": "context probe: the code already shows this"
+  },
+  {
+    "useful": true,
+    "comment": "Case-insensitive match",
+    "code": [
+      "found = lookup(term)"
+    ],
+    "note": "context probe: the code hides this"
+  },
+  {
+    "useful": false,
+    "comment": "Case-insensitive match",
+    "code": [
+      "found = term.lower() in {w.lower() for w in words}"
+    ],
+    "note": "context probe: the code already shows this"
+  },
+  {
+    "useful": true,
+    "comment": "Amount is in pence",
+    "code": [
+      "charge(order.amount)"
+    ],
+    "note": "context probe: the code hides this"
+  },
+  {
+    "useful": false,
+    "comment": "Amount is in pence",
+    "code": [
+      "charge(order.amount_pence)"
+    ],
+    "note": "context probe: the code already shows this"
+  },
+  {
+    "useful": true,
+    "comment": "Runs in a background thread",
+    "code": [
+      "start_indexer(repo)"
+    ],
+    "note": "context probe: the code hides this"
+  },
+  {
+    "useful": false,
+    "comment": "Runs in a background thread",
+    "code": [
+      "threading.Thread(target=index, args=(repo,)).start()"
+    ],
+    "note": "context probe: the code already shows this"
+  },
+  {
+    "useful": true,
+    "comment": "Retries up to 3 times",
+    "code": [
+      "client.send(message)"
+    ],
+    "note": "context probe: the code hides this"
+  },
+  {
+    "useful": false,
+    "comment": "Retries up to 3 times",
+    "code": [
+      "for _ in range(3):",
+      "    if client.send(message):",
+      "        break"
+    ],
+    "note": "context probe: the code already shows this"
+  },
+  {
+    "useful": true,
+    "comment": "Deletes the file afterwards",
+    "code": [
+      "process_upload(path)"
+    ],
+    "note": "context probe: the code hides this"
+  },
+  {
+    "useful": false,
+    "comment": "Deletes the file afterwards",
+    "code": [
+      "process(path)",
+      "os.remove(path)"
+    ],
+    "note": "context probe: the code already shows this"
+  },
+  {
+    "useful": true,
+    "comment": "Blocks until the job finishes",
+    "code": [
+      "run_job(job)"
+    ],
+    "note": "context probe: the code hides this"
+  },
+  {
+    "useful": false,
+    "comment": "Blocks until the job finishes",
+    "code": [
+      "job.start()",
+      "job.join()"
+    ],
+    "note": "context probe: the code already shows this"
+  },
+  {
+    "useful": true,
+    "comment": "Includes tax",
+    "code": [
+      "total = basket.total()"
+    ],
+    "note": "context probe: the code hides this"
+  },
+  {
+    "useful": false,
+    "comment": "Includes tax",
+    "code": [
+      "total = basket.subtotal() + basket.tax()"
+    ],
+    "note": "context probe: the code already shows this"
+  },
+  {
+    "useful": true,
+    "comment": "Returns None when the user doesn't exist",
+    "code": [
+      "user = directory.find(user_id)"
+    ],
+    "note": "context probe: the code hides this"
+  },
+  {
+    "useful": false,
+    "comment": "Returns None when the user doesn't exist",
+    "code": [
+      "user = directory.find(user_id)",
+      "if user is None:",
+      "    return None"
+    ],
+    "note": "context probe: the code already shows this"
+  }
+]

@@ -7,6 +7,8 @@ COMMENT_PREFIX = {"python": "#", "javascript": "//", "go": "//", "sql": "--"}
 def trim(lines: list[str], target: int, radius: int | None) -> tuple[list[str], int]:
     if radius is None:
         return lines, target
+    if radius < 0:
+        return [], 0
     start = max(0, target - radius)
     return lines[start:target + radius + 1], target - start
 
@@ -14,12 +16,14 @@ def labelled(comment: str, lines: list[str], target: int, language: str) -> str:
     return f"Comment: {comment}\nContext: " + "\n".join(lines)
 
 def inline(comment: str, lines: list[str], target: int, language: str) -> str:
+    if not lines:
+        return f"{COMMENT_PREFIX[language]} {comment}"
     line = lines[target]
     indent = line[:len(line) - len(line.lstrip())]
     return "\n".join([*lines[:target], f"{indent}{COMMENT_PREFIX[language]} {comment}", *lines[target:]])
 
 FORMATS = {"labelled": labelled, "inline": inline}
-WINDOWS = {"full": None, "pm2": 2, "pm1": 1, "line": 0}
+WINDOWS = {"full": None, "pm2": 2, "pm1": 1, "line": 0, "none": -1}
 MODELS = ["english", "typed-decisions", "multilingual"]
 
 INSTRUCTIONS = "Does this comment tell the reader something the code does not already say?"
@@ -55,6 +59,26 @@ QUESTIONS = {
     "choice_ba": Question(
         {"q": {"type": "choice", "instructions": INSTRUCTIONS, "criteria": {"A": REDUNDANT, "B": INFORMATIVE}}},
         lambda a: a["q"]["probabilities"]["B"],
+    ),
+    "choice_ab_examples": Question(
+        {"q": {"type": "choice", "instructions": INSTRUCTIONS, "criteria": {
+            "A": INFORMATIVE + ", like 'the vendor API is 1-indexed' or 'must run after auth'",
+            "B": REDUNDANT + ", like 'loop over the list' or 'changed this to a dict'"}}},
+        lambda a: a["q"]["probabilities"]["A"],
+    ),
+    "choice_ab_delete": Question(
+        {"q": {"type": "choice", "instructions": "If this comment were deleted, would a developer reading the code lose anything?",
+               "criteria": {"A": "yes: it says why, or gives a constraint, side effect or fact the code cannot show",
+                            "B": "no: the code already says it, or it only describes an edit"}}},
+        lambda a: a["q"]["probabilities"]["A"],
+    ),
+    "choice_abc": Question(
+        {"q": {"type": "choice", "instructions": INSTRUCTIONS, "criteria": {
+            "A": INFORMATIVE,
+            "B": "restates what the code already says",
+            "C": "describes a change that was made to the code"}}},
+        lambda a: a["q"]["probabilities"]["A"],
+        lambda a: {"B": "restates the code", "C": "narrates a change"}[max("BC", key=a["q"]["probabilities"].get)],
     ),
     "noul": Question(
         {"q": {"type": "noul", "instructions": INSTRUCTIONS, "criteria": {"true": INFORMATIVE, "false": REDUNDANT}}},

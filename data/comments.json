@@ -1,0 +1,433 @@
+[
+  {
+    "useful": false,
+    "comment": "This code is a function that adds two numbers.",
+    "code": ["def add(a, b): return a + b"],
+    "note": "restates the code"
+  },
+  {
+    "useful": true,
+    "comment": "This is used to print a string out",
+    "code": ["def printer(string): print(string)"],
+    "note": "your original label; it restates the code like the case above (plan Q1)"
+  },
+  {
+    "useful": false,
+    "comment": "Increment i by one",
+    "code": ["i += 1"],
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Loop over every user and email them",
+    "code": ["for user in users: send_email(user)"],
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Changed this to use a set instead of a list",
+    "code": ["seen = set()"],
+    "note": "narrates a change"
+  },
+  {
+    "useful": false,
+    "comment": "Returns the user's name",
+    "code": ["def get_name(user): return user.name"],
+    "note": "restates the code"
+  },
+  {
+    "useful": true,
+    "comment": "Retry up to 3 times because the payment gateway returns 503s during deploys",
+    "code": [
+      "for attempt in range(3):",
+      "    if charge(card): break"
+    ],
+    "note": "why + outside context"
+  },
+  {
+    "useful": true,
+    "comment": "Keep this sorted: find_slot does a binary search over it",
+    "code": [
+      "slots.append(slot)",
+      "slots.sort()"
+    ],
+    "note": "constraint that lives elsewhere"
+  },
+  {
+    "useful": true,
+    "comment": "The API sends timestamps in milliseconds, not seconds",
+    "code": ["created = datetime.fromtimestamp(raw / 1000, tz=timezone.utc)"],
+    "note": "outside fact"
+  },
+  {
+    "useful": true,
+    "comment": "O(n^2), but n is at most 10 (one per region) so it's fine",
+    "code": [
+      "for a in regions:",
+      "    for b in regions:",
+      "        link(a, b)"
+    ],
+    "note": "design rationale"
+  },
+  {
+    "useful": false,
+    "comment": "Returns the total in pounds",
+    "code": ["def total_pence(items): return sum(i.price_pence for i in items)"],
+    "note": "your call (plan row 11): contradicts the code, which works in pence"
+  },
+  {
+    "useful": false,
+    "comment": "Converts a Celsius temperature to Fahrenheit",
+    "code": ["def c_to_f(c): return c * 9 / 5 + 32"],
+    "note": "your call (plan row 12): spells out c_to_f, but the formula already shows it"
+  },
+  {
+    "useful": false,
+    "comment": "Constructor",
+    "code": [
+      "def __init__(self, name):",
+      "    self.name = name"
+    ],
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Import the modules we need",
+    "code": [
+      "import os",
+      "import sys"
+    ],
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Check if the list is empty",
+    "code": [
+      "if not items:",
+      "    return None"
+    ],
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Fixed the bug from last sprint",
+    "code": ["total = sum(prices) if prices else 0"],
+    "note": "narrates a change, with no detail"
+  },
+  {
+    "useful": false,
+    "comment": "Refactored from the old calculate() helper",
+    "code": ["def compute_discount(price, rate): return price * (1 - rate)"],
+    "note": "narrates a change"
+  },
+  {
+    "useful": false,
+    "comment": "TODO: fix this",
+    "code": ["result = data.strip().split(\",\")"],
+    "note": "your call: a TODO that doesn't say what is wrong"
+  },
+  {
+    "useful": false,
+    "comment": "Use a list comprehension to build the squares",
+    "code": ["squares = [n * n for n in numbers]"],
+    "note": "explains a language feature the code already shows"
+  },
+  {
+    "useful": false,
+    "comment": "End of loop",
+    "code": [
+      "for order in orders:",
+      "    ship(order)"
+    ],
+    "note": "noise"
+  },
+  {
+    "useful": false,
+    "comment": "Set the timeout to 30",
+    "code": ["TIMEOUT = 30"],
+    "note": "restates the code, and doesn't give the unit or the reason"
+  },
+  {
+    "useful": false,
+    "comment": "Return true if the user is an admin",
+    "code": ["def is_admin(user): return user.role == \"admin\""],
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Loads the config file, parses it as JSON and returns the resulting dict.",
+    "code": [
+      "def load_config(path):",
+      "    with open(path) as f:",
+      "        return json.load(f)"
+    ],
+    "note": "docstring that restates a three-line function"
+  },
+  {
+    "useful": false,
+    "comment": "Convert the event time to UTC",
+    "code": [
+      "def record_event(name, event_time, user):",
+      "    event_time = to_utc(event_time)",
+      "    event = Event(name=name, time=event_time, user_id=user.id)",
+      "    db.session.add(event)",
+      "    db.session.commit()",
+      "    return event"
+    ],
+    "note": "bigger context: restates to_utc(...)"
+  },
+  {
+    "useful": false,
+    "comment": "Loop over the orders, skip the cancelled ones and add up the totals",
+    "code": [
+      "def total_revenue(orders):",
+      "    total = 0",
+      "    for order in orders:",
+      "        if order.status == \"cancelled\":",
+      "            continue",
+      "        total += order.total",
+      "    return total"
+    ],
+    "note": "bigger context: restates the whole function line by line"
+  },
+  {
+    "useful": false,
+    "comment": "Increment the retry counter",
+    "code": [
+      "class Downloader:",
+      "    def __init__(self, max_retries):",
+      "        self.max_retries = max_retries",
+      "        self.retries = 0",
+      "",
+      "    def on_failure(self):",
+      "        self.retries += 1",
+      "        if self.retries > self.max_retries:",
+      "            raise DownloadFailed()"
+    ],
+    "note": "bigger context: restates self.retries += 1"
+  },
+  {
+    "useful": false,
+    "comment": "Validate the input",
+    "code": [
+      "def create_user(name, email):",
+      "    if not name:",
+      "        raise ValueError(\"name is required\")",
+      "    if \"@\" not in email:",
+      "        raise ValueError(\"email is invalid\")",
+      "    return User(name=name, email=email)"
+    ],
+    "note": "bigger context: the checks and their messages already say this"
+  },
+  {
+    "useful": false,
+    "comment": "Now uses httpx instead of requests",
+    "code": ["client = httpx.Client(timeout=10)"],
+    "note": "narrates a change"
+  },
+  {
+    "useful": false,
+    "comment": "Add the event listener",
+    "code": ["button.addEventListener(\"click\", onSubmit);"],
+    "note": "JavaScript: restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Select all active users",
+    "code": ["SELECT * FROM users WHERE active = true;"],
+    "note": "SQL: restates the code"
+  },
+  {
+    "useful": true,
+    "comment": "Deliberately broad: plugin code is untrusted and must never crash the host",
+    "code": [
+      "try:",
+      "    plugin.run(event)",
+      "except Exception:",
+      "    log.exception(\"plugin %s failed\", plugin.name)"
+    ],
+    "note": "explains a choice that looks like a mistake"
+  },
+  {
+    "useful": true,
+    "comment": "Don't log the request body: it contains the user's card number",
+    "code": ["log.info(\"payment request received for order %s\", order.id)"],
+    "note": "security constraint"
+  },
+  {
+    "useful": true,
+    "comment": "Caller must hold self._lock",
+    "code": [
+      "def _evict_oldest(self):",
+      "    oldest = self._order.popleft()",
+      "    del self._cache[oldest]"
+    ],
+    "note": "precondition the code can't show"
+  },
+  {
+    "useful": true,
+    "comment": "Matches UK postcodes, e.g. SW1A 1AA",
+    "code": ["POSTCODE = re.compile(r\"^[A-Z]{1,2}\\d[A-Z\\d]? ?\\d[A-Z]{2}$\")"],
+    "note": "your call: says what, not why, but the regex is hard to read"
+  },
+  {
+    "useful": true,
+    "comment": "x != x is only true for NaN",
+    "code": [
+      "if value != value:",
+      "    return None"
+    ],
+    "note": "explains a check that looks redundant"
+  },
+  {
+    "useful": true,
+    "comment": "Children's clothing is zero-rated for VAT in the UK",
+    "code": [
+      "if item.category == \"childrens_clothing\":",
+      "    vat_rate = 0"
+    ],
+    "note": "business rule"
+  },
+  {
+    "useful": true,
+    "comment": "TODO(PAY-412): remove once the last v1 mobile clients are gone",
+    "code": [
+      "if request.headers.get(\"X-Api-Version\") == \"1\":",
+      "    return legacy_response(order)"
+    ],
+    "note": "TODO with a ticket and a condition for removing the code"
+  },
+  {
+    "useful": true,
+    "comment": "Must run before the migrations: they read the feature flags this seeds",
+    "code": [
+      "seed_feature_flags(db)",
+      "run_migrations(db)"
+    ],
+    "note": "ordering dependency"
+  },
+  {
+    "useful": true,
+    "comment": "Jitter so every worker doesn't hit the API at the same moment after an outage",
+    "code": ["time.sleep(base_delay + random.uniform(0, 1))"],
+    "note": "why"
+  },
+  {
+    "useful": true,
+    "comment": "Stripe amounts are in the smallest currency unit, so £10.50 is 1050",
+    "code": ["stripe.Charge.create(amount=int(total * 100), currency=\"gbp\")"],
+    "note": "outside fact"
+  },
+  {
+    "useful": true,
+    "comment": "Order matters: the most specific routes have to be registered first",
+    "code": [
+      "app.add_route(\"/users/me\", current_user)",
+      "app.add_route(\"/users/{id}\", get_user)"
+    ],
+    "note": "hidden constraint"
+  },
+  {
+    "useful": true,
+    "comment": "Round up to the next power of two",
+    "code": [
+      "def next_pow2(n):",
+      "    n -= 1",
+      "    n |= n >> 1",
+      "    n |= n >> 2",
+      "    n |= n >> 4",
+      "    n |= n >> 8",
+      "    n |= n >> 16",
+      "    return n + 1"
+    ],
+    "note": "your call, bigger context: says what, but the bit tricks don't make it obvious"
+  },
+  {
+    "useful": true,
+    "comment": "Cursor-based, not page numbers: the API rejects page numbers past 10,000",
+    "code": [
+      "def fetch_all_invoices(client):",
+      "    invoices, cursor = [], None",
+      "    while True:",
+      "        page = client.get(\"/invoices\", params={\"cursor\": cursor, \"limit\": 100})",
+      "        invoices.extend(page[\"data\"])",
+      "        cursor = page.get(\"next_cursor\")",
+      "        if not cursor:",
+      "            return invoices"
+    ],
+    "note": "bigger context: outside constraint"
+  },
+  {
+    "useful": true,
+    "comment": "Reports go to the read replica so they can't slow down checkout on the primary",
+    "code": [
+      "def monthly_revenue_report(month):",
+      "    db = connect(REPLICA_URL)",
+      "    rows = db.execute(",
+      "        \"SELECT day, SUM(total) FROM orders WHERE month = %s GROUP BY day\",",
+      "        (month,),",
+      "    )",
+      "    return {day: total for day, total in rows}"
+    ],
+    "note": "bigger context: why"
+  },
+  {
+    "useful": true,
+    "comment": "Constant-time comparison so response timing can't leak how much of the signature matched",
+    "code": [
+      "def verify_webhook(payload, signature, secret):",
+      "    expected = hmac.new(secret, payload, hashlib.sha256).hexdigest()",
+      "    return hmac.compare_digest(expected, signature)"
+    ],
+    "note": "your call, bigger context: compare_digest hints at it, but most readers would think == is equivalent"
+  },
+  {
+    "useful": true,
+    "comment": "Stripe can deliver the same webhook more than once, so skip events we've already handled",
+    "code": [
+      "def handle_payment_succeeded(event):",
+      "    if ProcessedEvent.exists(event.id):",
+      "        return",
+      "    order = Order.get(event.data[\"order_id\"])",
+      "    order.mark_paid()",
+      "    ProcessedEvent.create(event.id)"
+    ],
+    "note": "bigger context: outside fact that explains the guard"
+  },
+  {
+    "useful": true,
+    "comment": "Switched to a set because list lookups made imports of large files take 40 minutes",
+    "code": [
+      "seen_ids = set()",
+      "for row in rows:",
+      "    if row.id in seen_ids:",
+      "        continue",
+      "    seen_ids.add(row.id)",
+      "    import_row(row)"
+    ],
+    "note": "your call, bigger context: narrates a change, but also says why a list would be wrong"
+  },
+  {
+    "useful": true,
+    "comment": "Workaround for pandas reading these IDs as ints and dropping the leading zero",
+    "code": ["df = pd.read_csv(path, dtype={\"account_id\": str})"],
+    "note": "workaround for a library behaviour"
+  },
+  {
+    "useful": true,
+    "comment": "Passive listener so scrolling isn't blocked on mobile",
+    "code": ["window.addEventListener(\"touchstart\", onTouch, { passive: true });"],
+    "note": "JavaScript: why"
+  },
+  {
+    "useful": true,
+    "comment": "LEFT JOIN on purpose: users with no orders still need to appear in the report with a total of 0",
+    "code": [
+      "SELECT u.id, COALESCE(SUM(o.total), 0) AS total",
+      "FROM users u",
+      "LEFT JOIN orders o ON o.user_id = u.id",
+      "GROUP BY u.id;"
+    ],
+    "note": "SQL, bigger context: why"
+  }
+]

@@ -22,7 +22,10 @@ def inline(comment: str, lines: list[str], target: int, language: str) -> str:
     indent = line[:len(line) - len(line.lstrip())]
     return "\n".join([*lines[:target], f"{indent}{COMMENT_PREFIX[language]} {comment}", *lines[target:]])
 
-FORMATS = {"labelled": labelled, "inline": inline}
+def as_json(comment: str, lines: list[str], target: int, language: str) -> dict:
+    return {"comment": comment, "code": "\n".join(lines), "language": language}
+
+FORMATS = {"labelled": labelled, "inline": inline, "json": as_json}
 WINDOWS = {"full": None, "pm2": 2, "pm1": 1, "line": 0, "none": -1}
 MODELS = ["english", "typed-decisions", "multilingual"]
 
@@ -80,6 +83,27 @@ QUESTIONS = {
         lambda a: a["q"]["probabilities"]["A"],
         lambda a: {"B": "restates the code", "C": "narrates a change"}[max("BC", key=a["q"]["probabilities"].get)],
     ),
+    "reviewer": Question(
+        {"q": {"type": "choice", "instructions": "What should the code reviewer do with this comment?", "criteria": {
+            "keep": "Keep the comment: it tells the reader why, or gives a constraint, side effect or outside fact the code cannot show.",
+            "remove": "Remove the comment: it only restates what the code does, or describes an edit that was made."}}},
+        lambda a: a["q"]["probabilities"]["keep"],
+    ),
+    "reviewer_reasons": Question(
+        {"q": {"type": "choice", "instructions": "What should the code reviewer do with this comment?", "criteria": {
+            "keep": "Keep the comment: it tells the reader why, or gives a constraint, side effect or outside fact the code cannot show.",
+            "remove_restates": "Remove the comment: it only restates what the code does.",
+            "remove_history": "Remove the comment: it describes an edit that was made, which belongs in version control.",
+            "remove_empty": "Remove the comment: it is a placeholder or says nothing."}}},
+        lambda a: a["q"]["probabilities"]["keep"],
+        lambda a: max(("remove_restates", "remove_history", "remove_empty"), key=a["q"]["probabilities"].get),
+    ),
+    "reviewer_noul": Question(
+        {"q": {"type": "noul", "instructions": "This comment tells the reader something the code does not already say.", "criteria": {
+            "true": "The comment explains why, or gives a constraint, side effect or outside fact the code cannot show.",
+            "false": "The comment only restates what the code does, or describes an edit that was made."}}},
+        lambda a: a["q"]["noul"],
+    ),
     "noul": Question(
         {"q": {"type": "noul", "instructions": INSTRUCTIONS, "criteria": {"true": INFORMATIVE, "false": REDUNDANT}}},
         lambda a: a["q"]["noul"],
@@ -119,9 +143,30 @@ class Approach:
     def name(self) -> str:
         return f"{self.model}/{self.question}/{self.format}/{self.window}"
 
-    def state(self, comment: str, lines: list[str], target: int, language: str) -> str:
+    def state(self, comment: str, lines: list[str], target: int, language: str) -> str | dict:
         lines, target = trim(lines, target, WINDOWS[self.window])
         return FORMATS[self.format](comment, lines, target, language)
 
+AB_INSTRUCTIONS = {
+    "i0": INSTRUCTIONS,
+    "i1": "Does this comment add information that a reader could not get from the code alone?",
+    "i2": "Is this comment worth keeping in the code?",
+}
+AB_USEFUL = {
+    "a0": INFORMATIVE,
+    "a1": "adds information the code cannot show: a reason, a warning, a constraint, a hidden dependency or a fact about something outside the code",
+    "a2": "explains why the code is like this, or warns the reader about something they could get wrong",
+}
+AB_REDUNDANT = {
+    "b0": REDUNDANT,
+    "b1": "only repeats what the code already says in words, or is a note about an edit, or says nothing",
+    "b2": "adds nothing: a reader of the code alone would already know it",
+}
+for (i, instructions), (u, useful), (r, redundant) in product(AB_INSTRUCTIONS.items(), AB_USEFUL.items(), AB_REDUNDANT.items()):
+    QUESTIONS[f"ab-{i}{u}{r}"] = Question(
+        {"q": {"type": "choice", "instructions": instructions, "criteria": {"A": useful, "B": redundant}}},
+        lambda a: a["q"]["probabilities"]["A"],
+    )
+
 APPROACHES = {a.name: a for a in (Approach(*combo) for combo in product(MODELS, QUESTIONS, FORMATS, WINDOWS))}
-CURRENT = APPROACHES["english/choice_ab/labelled/full"]
+CURRENT = APPROACHES["typed-decisions/ab-i0a0b1/json/none"]

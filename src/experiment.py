@@ -3,6 +3,7 @@
 # Patterns are fnmatch globs over approach names (model/question/format/window), e.g. "english/*/labelled/full".
 # Thresholds are fitted on the dev split only, so the holdout split stays an honest check.
 import fnmatch
+import hashlib
 import json
 import subprocess
 import sys
@@ -11,7 +12,7 @@ from datetime import datetime, timezone
 from laya import Router
 
 from .approaches import APPROACHES, CURRENT
-from .cases import Case, load_cases
+from .cases import DATASET, Case, load_cases
 from .laya_provider import LayaProvider
 from .telemetry import TELEMETRY_DIR, Telemetry
 
@@ -29,6 +30,9 @@ def separation(scored: list[tuple[Case, float]]) -> float:
     useful = [p for case, p in scored if case.useful]
     redundant = [p for case, p in scored if not case.useful]
     return sum(useful) / len(useful) - sum(redundant) / len(redundant)
+
+def dataset_hash() -> str:
+    return hashlib.sha1(DATASET.read_bytes()).hexdigest()[:12]
 
 def git_revision() -> str:
     sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
@@ -56,6 +60,8 @@ def run(approach, router: Router, telemetry: Telemetry, cases: list[Case]) -> di
         "holdout_separation": round(separation(holdout), 4),
         "cases": {"total": len(scored), "dev": len(dev), "holdout": len(holdout)},
         "telemetry": telemetry.summary(telemetry.calls[first_call:]),
+        "dataset": dataset_hash(),
+        "scores": [round(p, 4) for _, p in scored],
         "misses": [f"{p:.3f} useful={case.useful} [{case.split}] {case.comment}"
                    for case, p in scored if (p > threshold) != case.useful],
     }

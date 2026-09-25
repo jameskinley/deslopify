@@ -10,7 +10,16 @@ cd your-repo
 deslopify install      # once per repo: adds the post-commit hook, downloads the model (~1.7 GB, first time only)
 ```
 
-`deslopify install` writes `.git/hooks/post-commit`, respecting `core.hooksPath`, and won't replace a hook it didn't write. `deslopify check` previews what would be removed from the last commit, and `deslopify uninstall` removes the hook.
+## Commands
+
+Run these inside a repository:
+
+| Command | What it does |
+|---|---|
+| `deslopify install` | Writes `.git/hooks/post-commit`, respecting `core.hooksPath`, and downloads the model. It won't replace a hook it didn't write; if you have one, it prints the line to add to yours. |
+| `deslopify uninstall` | Removes the hook, if deslopify wrote it. |
+| `deslopify check` | Previews what the hook would do to the last commit: every added comment with its score and keep/remove decision. It changes nothing. |
+| `deslopify run` | Cleans up the last commit now. This is what the hook runs; use it by hand if you skipped the hook. |
 
 ## How it works
 

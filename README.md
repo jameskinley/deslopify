@@ -24,13 +24,37 @@ History is never rewritten: nothing is amended or rebased, and `git revert` brin
 
 ## Install
 
+**You need** Python 3.10 or newer, git, and about 3 GB of disk space for PyTorch and the model. It runs on the CPU, and uses the Apple GPU (MPS) or CUDA when there is one. The repo isn't published yet, so you install from a local clone. The examples assume it's at `~/Repos/deslopify`.
+
+**1. Install the tool (once per machine).** With [pipx](https://pipx.pypa.io), which keeps it in its own environment:
+
 ```sh
-pipx install <path-or-git-url-of-this-repo>
-cd your-repo
-deslopify install      # writes .git/hooks/post-commit and downloads the model (~1.7 GB, once)
+brew install pipx && pipx ensurepath   # if you don't have pipx yet; open a new terminal afterwards
+pipx install ~/Repos/deslopify
 ```
 
-`install` respects `core.hooksPath` and won't overwrite a `post-commit` hook it didn't write. If you already have one, add the line it prints to your hook instead. `deslopify uninstall` removes the hook.
+Or without pipx, in a plain virtual environment:
+
+```sh
+python3 -m venv ~/.deslopify
+~/.deslopify/bin/pip install ~/Repos/deslopify
+ln -s ~/.deslopify/bin/deslopify ~/.local/bin/deslopify   # or anywhere on your PATH
+```
+
+**2. Turn it on in each repository** you want cleaned:
+
+```sh
+cd your-repo
+deslopify install
+```
+
+This writes `.git/hooks/post-commit`, or the equivalent under `core.hooksPath`. The first time, it downloads the model from Hugging Face (about 1.7 GB, cached in `~/.cache/huggingface`). It won't overwrite a `post-commit` hook it didn't write. If you already have one, it prints the line to add to yours instead.
+
+**3. Check it works.** Make a commit that adds a comment like `# increment i` above `i += 1`, then run `git log`. You'll see a `Remove 1 comment…` commit after yours.
+
+**Updating:** run `pipx install --force ~/Repos/deslopify`, or `~/.deslopify/bin/pip install --force-reinstall --no-deps ~/Repos/deslopify`. Hooks keep working because the tool's Python stays in the same place. If you reinstall it somewhere else, run `deslopify install` again in each repo.
+
+**Uninstalling:** run `deslopify uninstall` in each repo, then `pipx uninstall deslopify`, or delete `~/.deslopify`.
 
 ## Use
 
@@ -54,7 +78,8 @@ Commit as normal. You can also:
     - Java: `noinspection`, `NOSONAR`, `CHECKSTYLE`, `@formatter:`, `$NON-NLS`, `language=`, `region`
 - **Skipped:**
   - Files with uncommitted changes, and files that would no longer parse.
-  - Merge commits, revert commits, deslopify's own commits.
+  - Merge commits, including a conflicted merge you finish with `git commit`, and squash merges.
+  - Revert commits and deslopify's own commits.
   - Anything while a rebase, merge, cherry-pick or revert is in progress.
 - **The cleanup commit** contains only the edited files, so anything else you have staged stays staged.
 - **It never fails your commit:** errors become a one-line warning.

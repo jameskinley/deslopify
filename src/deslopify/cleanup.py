@@ -1,0 +1,79 @@
+from dataclasses import replace
+
+from .domain import CleanupReport, CommentJudge, CommentSyntax, Repository, Revision, Verdict
+
+TRAILER = "Deslopify"
+
+
+class Cleanup:
+    def __init__(self, repo: Repository, syntax: CommentSyntax, judge: CommentJudge, threshold: float):
+        self._repo = repo
+        self._syntax = syntax
+        self._judge = judge
+        self._threshold = threshold
+
+    def run(self, commit: bool = True) -> CleanupReport | None:
+        head = self._repo.head()
+        if self._should_skip(head):
+            return None
+        kept, removed, skipped, edits = [], [], [], {}
+        for path, added in self._repo.added_lines(head).items():
+            if not self._syntax.supports(path):
+                continue
+            source = self._repo.show(head, path)
+            verdicts = [self._judge_comment(c, source) for c in self._syntax.comments(path, source) if set(c.lines) <= added]
+            useless = [v for v in verdicts if not v.keep]
+            kept += [v for v in verdicts if v.keep]
+            if not useless:
+                continue
+            cleaned = self._syntax.without(source, [v.comment for v in useless])
+            if self._repo.has_uncommitted_changes(path) or not self._still_valid(path, source, cleaned):
+                skipped.append(path)
+                continue
+            removed += useless
+            edits[path] = cleaned
+        report = CleanupReport(head, tuple(kept), tuple(removed), tuple(skipped))
+        if commit and edits:
+            for path, content in edits.items():
+                self._repo.write(path, content)
+            report = replace(report, commit=self._repo.commit(list(edits), self.message(report)))
+        return report
+
+    def message(self, report: CleanupReport) -> str:
+        count = len(report.removed)
+        short = report.source.sha[:7]
+        locations = [f"{v.comment.path}:{v.comment.start_line}" for v in report.removed]
+        width = max(map(len, locations))
+        lines = [
+            f"Remove {_plural(count, 'comment')} that {'doesn' if count == 1 else 'don'}'t add to the code",
+            "",
+            f"deslopify judged these comments, added in {short}, as not useful:",
+            "",
+            *(f"  {location:<{width}}  {v.usefulness:.2f}  {_shorten(v.comment.text)}" for location, v in zip(locations, report.removed)),
+            "",
+            f"Kept {_plural(len(report.kept), 'comment')}. Threshold {self._threshold:.2f}, {self._judge.description}.",
+            "Run `git revert <this commit>` to restore them.",
+            "",
+            f"{TRAILER}: {short}",
+        ]
+        return "\n".join(lines)
+
+    def _should_skip(self, head: Revision) -> bool:
+        return (len(head.parents) > 1
+                or f"\n{TRAILER}: " in f"\n{head.message}"
+                or self._repo.operation_in_progress())
+
+    def _judge_comment(self, comment, source: str) -> Verdict:
+        usefulness = self._judge.usefulness(comment, source)
+        return Verdict(comment, usefulness, keep=usefulness > self._threshold)
+
+    def _still_valid(self, path: str, source: str, cleaned: str) -> bool:
+        return self._syntax.is_valid(path, cleaned) or not self._syntax.is_valid(path, source)
+
+
+def _plural(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
+
+
+def _shorten(text: str, width: int = 72) -> str:
+    return text if len(text) <= width else text[:width - 1] + "…"

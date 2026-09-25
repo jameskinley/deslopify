@@ -7,13 +7,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
-import torch
-
 def peak_rss_mb() -> float:
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return round(rss / 2**20 if sys.platform == "darwin" else rss / 2**10, 1)
 
 def accelerator_mb(device: str) -> float | None:
+    import torch
+
     if device.startswith("mps"):
         return round(torch.mps.driver_allocated_memory() / 2**20, 1)
     if device.startswith("cuda"):

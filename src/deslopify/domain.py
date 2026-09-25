@@ -13,6 +13,33 @@ class Comment:
     trailing: bool
     span: tuple[int, int]
 
+    @property
+    def lines(self) -> range:
+        return range(self.start_line, self.end_line + 1)
+
+
+@dataclass(frozen=True)
+class Verdict:
+    comment: Comment
+    usefulness: float
+    keep: bool
+
+
+@dataclass(frozen=True)
+class Revision:
+    sha: str
+    parents: tuple[str, ...]
+    message: str
+
+
+@dataclass(frozen=True)
+class CleanupReport:
+    source: Revision
+    kept: tuple[Verdict, ...]
+    removed: tuple[Verdict, ...]
+    skipped: tuple[str, ...]
+    commit: str | None = None
+
 
 class CommentSyntax(Protocol):
     def supports(self, path: str) -> bool: ...
@@ -26,3 +53,13 @@ class CommentJudge(Protocol):
     threshold: float
 
     def usefulness(self, comment: Comment, source: str) -> float: ...
+
+
+class Repository(Protocol):
+    def head(self) -> Revision: ...
+    def operation_in_progress(self) -> bool: ...
+    def added_lines(self, revision: Revision) -> dict[str, set[int]]: ...
+    def show(self, revision: Revision, path: str) -> str: ...
+    def has_uncommitted_changes(self, path: str) -> bool: ...
+    def write(self, path: str, content: str) -> None: ...
+    def commit(self, paths: list[str], message: str) -> str: ...

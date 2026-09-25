@@ -69,3 +69,49 @@ def test_committing_triggers_a_cleanup_commit(repo, commit_args):
     assert "// Set the id" not in (repo / "A.java").read_text()
     assert "because" in (repo / "a.py").read_text() and "because" in (repo / "A.java").read_text()
     assert git(repo, "status", "--porcelain") == ""
+
+
+@pytest.fixture
+def hooked(repo):
+    hook.install(GitRepository(repo))
+    env = os.environ | {"DESLOPIFY_JUDGE": "conftest:KeywordJudge", "PYTHONPATH": str(Path(__file__).parent)}
+
+    def run(*args, **extra_env):
+        return subprocess.run(["git", *args], cwd=repo, env=env | extra_env, check=True, capture_output=True, text=True)
+
+    (repo / "a.py").write_text("x = 1\n")
+    run("add", "a.py")
+    run("commit", "-q", "-m", "Seed")
+    return repo, run
+
+
+def test_concluding_a_conflicted_merge_is_ignored(hooked):
+    repo, run = hooked
+    run("switch", "-q", "-c", "feature")
+    (repo / "a.py").write_text("x = 2\n")
+    run("commit", "-q", "-am", "Feature")
+    run("switch", "-q", "main")
+    (repo / "a.py").write_text("x = 3\n")
+    run("commit", "-q", "-am", "Main")
+    subprocess.run(["git", "merge", "feature"], cwd=repo, capture_output=True)
+
+    (repo / "a.py").write_text("# Set x\nx = 4\n")
+    run("add", "a.py")
+    run("commit", "-q", "--no-edit")
+
+    assert git(repo, "log", "-1", "--format=%s") == "Merge branch 'feature'\n"
+    assert "# Set x" in (repo / "a.py").read_text()
+
+
+def test_squash_merges_are_ignored(hooked):
+    repo, run = hooked
+    run("switch", "-q", "-c", "feature")
+    (repo / "b.py").write_text("# Set y\ny = 1\n")
+    run("add", "b.py")
+    run("commit", "-q", "-m", "Feature", DESLOPIFY_SKIP="1")
+    run("switch", "-q", "main")
+    run("merge", "--squash", "feature")
+    run("commit", "-q", "--no-edit")
+
+    assert git(repo, "log", "-1", "--format=%s").startswith("Squashed commit of the following:")
+    assert "# Set y" in (repo / "b.py").read_text()

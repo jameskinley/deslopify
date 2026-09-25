@@ -60,6 +60,7 @@ class Cleanup:
 
     def _should_skip(self, head: Revision) -> bool:
         return (len(head.parents) > 1
+                or head.message.startswith("Squashed commit of the following:")
                 or f"\n{TRAILER}: " in f"\n{head.message}"
                 or "\nThis reverts commit " in f"\n{head.message}"
                 or self._repo.operation_in_progress())

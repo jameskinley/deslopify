@@ -23,5 +23,6 @@ class CommentSyntax(Protocol):
 
 class CommentJudge(Protocol):
     description: str
+    threshold: float
 
     def usefulness(self, comment: Comment, source: str) -> float: ...

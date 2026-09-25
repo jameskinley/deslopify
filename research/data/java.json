@@ -1,0 +1,225 @@
+[
+  {
+    "useful": false,
+    "comment": "Getter for name",
+    "code": [
+      "public String getName() {",
+      "    return name;",
+      "}"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Default constructor",
+    "code": [
+      "public Invoice() {",
+      "}"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "TODO Auto-generated method stub",
+    "code": [
+      "@Override",
+      "public void run() {",
+      "}"
+    ],
+    "target": 1,
+    "language": "java",
+    "split": "holdout",
+    "note": "your call: IDE-generated placeholder"
+  },
+  {
+    "useful": false,
+    "comment": "Set the id",
+    "code": [
+      "this.id = id;"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Create a new list of orders",
+    "code": [
+      "List<Order> orders = new ArrayList<>();"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Loop through all the orders",
+    "code": [
+      "for (Order order : orders) {",
+      "    process(order);",
+      "}"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Return the result",
+    "code": [
+      "return result;"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Check if the user is null",
+    "code": [
+      "if (user == null) {",
+      "    throw new IllegalArgumentException(\"user\");",
+      "}"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Added logging",
+    "code": [
+      "log.info(\"Processing order {}\", order.getId());"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "narrates a change"
+  },
+  {
+    "useful": false,
+    "comment": "Catch the exception and log it",
+    "code": [
+      "try {",
+      "    read(file);",
+      "} catch (IOException e) {",
+      "    log.error(\"read failed\", e);",
+      "}"
+    ],
+    "target": 2,
+    "language": "java",
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": true,
+    "comment": "Must be thread-safe: the scheduler calls this from several worker threads",
+    "code": [
+      "private final Map<String, Job> jobs = new ConcurrentHashMap<>();"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "constraint the code can't show"
+  },
+  {
+    "useful": true,
+    "comment": "BigDecimal, not double: invoice totals must round exactly to the penny",
+    "code": [
+      "BigDecimal total = BigDecimal.ZERO;"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "design rationale"
+  },
+  {
+    "useful": true,
+    "comment": "Only the id goes into the hash so entities stay in the same HashSet bucket after Hibernate loads them",
+    "code": [
+      "@Override",
+      "public int hashCode() {",
+      "    return Objects.hash(id);",
+      "}"
+    ],
+    "target": 2,
+    "language": "java",
+    "split": "holdout",
+    "note": "explains a non-obvious choice"
+  },
+  {
+    "useful": true,
+    "comment": "The upstream API returns 200 with an error body, so the status field has to be checked too",
+    "code": [
+      "if (response.statusCode() == 200 && \"ok\".equals(body.get(\"status\"))) {",
+      "    accept(body);",
+      "}"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "outside fact"
+  },
+  {
+    "useful": true,
+    "comment": "Lazy on purpose: loading the report eagerly pulls in every line item",
+    "code": [
+      "@OneToMany(fetch = FetchType.LAZY)",
+      "private List<LineItem> items;"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "why"
+  },
+  {
+    "useful": true,
+    "comment": "Keep in sync with the enum in the mobile app, which can't be updated as quickly",
+    "code": [
+      "public enum Status { PENDING, PAID, REFUNDED }"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "constraint that lives elsewhere"
+  },
+  {
+    "useful": true,
+    "comment": "floorMod, not %: hash can be negative and % would give a negative bucket",
+    "code": [
+      "int bucket = Math.floorMod(hash, buckets);"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "explains a non-obvious choice"
+  },
+  {
+    "useful": true,
+    "comment": "Close the stream before deleting: Windows won't delete a file with an open handle",
+    "code": [
+      "stream.close();",
+      "Files.delete(path);"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "platform constraint"
+  },
+  {
+    "useful": true,
+    "comment": "Package-private so tests can swap in a fixed clock",
+    "code": [
+      "static Clock clock = Clock.systemUTC();"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "constraint that lives elsewhere"
+  },
+  {
+    "useful": true,
+    "comment": "The SOAP gateway times out after 30s, so give up at 25s and retry once",
+    "code": [
+      "client.setReadTimeout(Duration.ofSeconds(25));"
+    ],
+    "language": "java",
+    "split": "holdout",
+    "note": "outside fact"
+  }
+]

@@ -28,7 +28,8 @@
 
 - **Only comments added in the commit are judged.** Existing comments are never touched.
 - **Python and Java for the MVP.**
-- **Named `deslopify`** for the package, the CLI, the commit trailer, the git config section and the env var.
+- **Named `deslopify` everywhere:** the package, the CLI, the commit trailer, the git config section, the env var and the repo folder. You'll move the folder when the package work is done; moving it mid-way would break the `.venv`.
+- **PEP 8 naming throughout.** The POC's camelCase (`howUsefulIsThisComment`) goes.
 
 ## Behaviour (MVP)
 
@@ -217,5 +218,4 @@ Each task ends with its tests passing and one commit. The work starts from `main
 
 ## Not doing now
 
-- The repo folder stays `papers-please`; only the package and tool are named `deslopify`.
 - No Claude hook, no pre-commit-framework manifest, no background mode, no config file.

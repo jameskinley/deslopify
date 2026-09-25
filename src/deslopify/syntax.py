@@ -147,4 +147,13 @@ def _next_code_line(source: str, after_line: int) -> int:
     return after_line
 
 
-SYNTAX = TreeSitterSyntax((PYTHON, JAVA))
+LANGUAGES = {spec.name: spec for spec in (PYTHON, JAVA)}
+
+SYNTAX = TreeSitterSyntax(tuple(LANGUAGES.values()))
+
+
+def syntax_for(names: list[str]) -> TreeSitterSyntax:
+    unknown = [name for name in names if name not in LANGUAGES]
+    if unknown:
+        raise ValueError(f"unsupported language {', '.join(unknown)}; supported: {', '.join(LANGUAGES)}")
+    return TreeSitterSyntax(tuple(LANGUAGES[name] for name in names))

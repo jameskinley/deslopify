@@ -6,11 +6,12 @@ TRAILER = "Deslopify"
 
 
 class Cleanup:
-    def __init__(self, repo: Repository, syntax: CommentSyntax, judge: CommentJudge, threshold: float):
+    def __init__(self, repo: Repository, syntax: CommentSyntax, judge: CommentJudge, threshold: float, subject: str | None = None):
         self._repo = repo
         self._syntax = syntax
         self._judge = judge
         self._threshold = threshold
+        self._subject = subject
 
     def run(self, commit: bool = True) -> CleanupReport | None:
         head = self._repo.head()
@@ -45,7 +46,8 @@ class Cleanup:
         locations = [f"{v.comment.path}:{v.comment.start_line}" for v in report.removed]
         width = max(map(len, locations))
         lines = [
-            f"Remove {_plural(count, 'comment')} that {'doesn' if count == 1 else 'don'}'t add to the code",
+            self._subject.format(count=count) if self._subject
+            else f"Remove {_plural(count, 'comment')} that {'doesn' if count == 1 else 'don'}'t add to the code",
             "",
             f"deslopify judged these comments, added in {short}, as not useful:",
             "",

@@ -123,3 +123,29 @@ def test_reverting_a_cleanup_restores_the_comments(repo):
 
     assert cleanup(repo) is None
     assert (repo / "a.py").read_text() == PYTHON
+
+
+def test_subject_and_languages_come_from_git_config(repo):
+    from deslopify import cli
+
+    git(repo, "config", "deslopify.subject", "chore: remove {count} redundant comments")
+    git(repo, "config", "deslopify.languages", "python")
+    (repo / "A.java").write_text(JAVA)
+    git(repo, "add", "A.java")
+    commit_file(repo, "a.py", PYTHON)
+
+    report = cli.cleanup(GitRepository(repo), KeywordJudge()).run()
+
+    assert [v.comment.text for v in report.removed] == ["Increment i"]
+    assert "// Set the id" in (repo / "A.java").read_text()
+    assert git(repo, "log", "-1", "--format=%s") == "chore: remove 1 redundant comments\n"
+
+
+def test_unknown_language_in_config_is_an_error(repo):
+    import pytest
+
+    from deslopify import cli
+
+    git(repo, "config", "deslopify.languages", "python,cobol")
+    with pytest.raises(ValueError, match="cobol"):
+        cli.cleanup(GitRepository(repo), KeywordJudge())

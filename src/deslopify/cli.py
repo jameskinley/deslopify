@@ -8,7 +8,7 @@ from . import hook
 from .cleanup import Cleanup
 from .domain import CleanupReport, CommentJudge
 from .git_repo import GitRepository
-from .syntax import SYNTAX
+from .syntax import SYNTAX, syntax_for
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -78,7 +78,9 @@ def run(repo: GitRepository) -> int:
 
 def cleanup(repo: GitRepository, judge: CommentJudge) -> Cleanup:
     threshold = float(repo.config("deslopify.threshold") or judge.threshold)
-    return Cleanup(repo, SYNTAX, judge, threshold)
+    languages = repo.config("deslopify.languages")
+    syntax = syntax_for([name.strip() for name in languages.split(",")]) if languages else SYNTAX
+    return Cleanup(repo, syntax, judge, threshold, subject=repo.config("deslopify.subject"))
 
 
 def make_judge() -> CommentJudge:

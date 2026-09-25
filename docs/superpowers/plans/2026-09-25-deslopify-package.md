@@ -28,7 +28,8 @@
 
 - **Only comments added in the commit are judged.** Existing comments are never touched.
 - **Python and Java for the MVP.**
-- **Named `deslopify`** for the package, the CLI, the commit trailer, the git config section and the env var.
+- **Named `deslopify` everywhere:** the package, the CLI, the commit trailer, the git config section, the env var and the repo folder. You'll move the folder when the package work is done; moving it mid-way would break the `.venv`.
+- **PEP 8 naming throughout.** The POC's camelCase (`howUsefulIsThisComment`) goes.
 
 ## Behaviour (MVP)
 
@@ -153,19 +154,19 @@ class CommentJudge(Protocol):
 Each task ends with its tests passing and one commit. The work starts from `main` after merging `prompt-tuning` in (a merge, not a rebase).
 
 ### Task 0: Merge `prompt-tuning` into `main`
-- [ ] `git switch main && git merge --no-ff prompt-tuning`, then branch `package` for this work.
+- [x] `git switch main && git merge --no-ff prompt-tuning`, then branch `package` for this work.
 
 ### Task 1: Package skeleton and moving the research code
-- [ ] Add `pyproject.toml`: hatchling, `requires-python >=3.10`.
+- [x] Add `pyproject.toml`: hatchling, `requires-python >=3.10`.
   - Dependencies: `laya==0.3.20`, `tree-sitter`, `tree-sitter-python`, `tree-sitter-java`.
   - A dev extra with `pytest`.
   - The `deslopify = deslopify.cli:main` script and the pytest `model` marker.
-- [ ] Move `data/`, `telemetry/experiments.jsonl` and `experiment.py`, `ensembles.py`, `approaches.py`, `cases.py` into `research/`, and delete `app.py`, `decision_box.py` and `laya_provider.py`.
-- [ ] `pip install -e ".[dev]"`, then check that `python -m research.experiment "typed-decisions/ab-i0a0b1/json/none"` still prints 90/100.
-- [ ] Commit: "Restructure as the deslopify package; move experiments to research/".
+- [x] Move `data/`, `telemetry/experiments.jsonl` and `experiment.py`, `ensembles.py`, `approaches.py`, `cases.py` into `research/`, and delete `app.py`, `decision_box.py` and `laya_provider.py`.
+- [x] `pip install -e ".[dev]"`, then check that `python -m research.experiment "typed-decisions/ab-i0a0b1/json/none"` still prints 90/100.
+- [x] Commit: "Restructure as the deslopify package; move experiments to research/".
 
 ### Task 2: Domain and syntax adapter (Python and Java)
-- [ ] Write `test_syntax.py` first, parametrised over both languages. It covers:
+- [x] Write `test_syntax.py` first, parametrised over both languages. It covers:
   - a full-line comment above code, which gets `target_line` = the next code line
   - consecutive line comments merged into one block
   - a trailing comment
@@ -176,19 +177,19 @@ Each task ends with its tests passing and one commit. The work starts from `main
   - full-line removal deleting the lines
   - trailing removal keeping the code and stripping trailing spaces
   - the cleaned output re-parsing with no new errors
-- [ ] Implement `domain.py` and `syntax.py` to pass them.
-- [ ] Commit.
+- [x] Implement `domain.py` and `syntax.py` to pass them.
+- [x] Commit.
 
 ### Task 3: Laya judge, telemetry, and a Java check of the prompt
-- [ ] Move the tuned question and comment-only state into `laya_judge.py` as `DEFAULT_PROMPT`, and add `LayaJudge`. `telemetry.py` gains the per-run summary.
-- [ ] Rebuild `research/approaches.py` on `LayaPrompt`.
-- [ ] Add `research/data/java.json`: 20 Java cases, 10 useful and 10 not, in the same format with `your call` notes. They include Java-typical slop such as "Getter for name", "Default constructor", and `// TODO Auto-generated method stub`.
-- [ ] Write `test_accuracy.py` (marked `model`) asserting ≥90/100 on `comments.json` and ≥18/20 on `java.json` at the 0.5 threshold.
-- [ ] If Java falls short, tune the wording with `research.experiment` on the Java set, re-checking that the main set stays ≥90. The Java set is new, so there's no held-out Java split; I'll report that honestly.
-- [ ] `pytest -m model` passes. Commit.
+- [x] Move the tuned question and comment-only state into `laya_judge.py` as `DEFAULT_PROMPT`, and add `LayaJudge`. `telemetry.py` gains the per-run summary.
+- [x] Rebuild `research/approaches.py` on `LayaPrompt`.
+- [x] Add `research/data/java.json`: 20 Java cases, 10 useful and 10 not, in the same format with `your call` notes. They include Java-typical slop such as "Getter for name", "Default constructor", and `// TODO Auto-generated method stub`.
+- [x] Write `test_accuracy.py` (marked `model`) asserting ≥90/100 on `comments.json` and ≥18/20 on `java.json` at the 0.5 threshold.
+- [x] If Java falls short, tune the wording with `research.experiment` on the Java set, re-checking that the main set stays ≥90. The Java set is new, so there's no held-out Java split; I'll report that honestly.
+- [x] `pytest -m model` passes. Commit.
 
 ### Task 4: Git adapter and the clean-up use case
-- [ ] Write `test_cleanup.py` against temporary repos and a fake judge that scores by keyword. It covers:
+- [x] Write `test_cleanup.py` against temporary repos and a fake judge that scores by keyword. It covers:
   - only added comments are judged, in both languages
   - a file with uncommitted changes is skipped, and other staged work stays staged
   - the cleanup commit contains only comment deletions
@@ -197,16 +198,16 @@ Each task ends with its tests passing and one commit. The work starts from `main
   - the initial commit (no parent) works
   - merge commits and in-progress rebases are skipped
   - a deslopify commit at HEAD is skipped
-- [ ] Implement `git_repo.py` (it gets added line ranges from `git diff --unified=0 <parent> <sha>`) and `cleanup.py`.
-- [ ] Commit.
+- [x] Implement `git_repo.py` (it gets added line ranges from `git diff --unified=0 <parent> <sha>`) and `cleanup.py`.
+- [x] Commit.
 
 ### Task 5: CLI and hook installer
-- [ ] Write `test_hook.py`: installing into a temporary repo writes an executable `post-commit` with the marker and an absolute path; `core.hooksPath` is respected; a foreign hook is refused; uninstall only removes our own hook.
-- [ ] Add an end-to-end test: install, commit one `.py` and one `.java` file, each with one redundant and one useful comment, and assert the two commits. It uses the fake judge through a test-only environment switch; I'll also check it once by hand with the real model.
-- [ ] Implement `hook.py` and `cli.py` (`install`, `uninstall`, `check`, `run`). Commit.
+- [x] Write `test_hook.py`: installing into a temporary repo writes an executable `post-commit` with the marker and an absolute path; `core.hooksPath` is respected; a foreign hook is refused; uninstall only removes our own hook.
+- [x] Add an end-to-end test: install, commit one `.py` and one `.java` file, each with one redundant and one useful comment, and assert the two commits. It uses the fake judge through a test-only environment switch; I'll also check it once by hand with the real model.
+- [x] Implement `hook.py` and `cli.py` (`install`, `uninstall`, `check`, `run`). Commit.
 
 ### Task 6: README
-- [ ] Cover install (`pipx install git+…` then `deslopify install`), what happens on commit, `check`, config, how to undo, and the limitations below. Commit.
+- [x] Cover install (`pipx install git+…` then `deslopify install`), what happens on commit, `check`, config, how to undo, and the limitations below. Commit.
 
 ## Limitations to state plainly in the README
 
@@ -217,5 +218,20 @@ Each task ends with its tests passing and one commit. The work starts from `main
 
 ## Not doing now
 
-- The repo folder stays `papers-please`; only the package and tool are named `deslopify`.
 - No Claude hook, no pre-commit-framework manifest, no background mode, no config file.
+
+---
+
+## Outcome (2026-09-25, branch `package`)
+
+All tasks are done:
+- 30 fast tests pass (`pytest`), and the model gates pass (`pytest -m model`: 90/100, and 18/20 on Java with no Java tuning).
+- A manual run in a scratch repo with the real model removed "Getter for the number", "return the number", "Loop over the attempts" and "call the gateway". It kept the three comments that explain why, skipped the Javadoc, and a `git revert` of the cleanup restored the comments.
+
+Where I deviated from the plan:
+- **A third port, `Repository`,** sits in `domain.py`, so the use case depends only on abstractions. `GitRepository` implements it.
+- **`check` is a dry run of the last commit,** not of arbitrary paths. That matches the rule of only judging added comments, and it reuses the same code path.
+- **Revert commits are skipped.** Without this, reverting a cleanup re-added the comments and the hook deleted them again. There's a regression test.
+- **`DESLOPIFY_JUDGE=module:Class`** swaps the judge; the end-to-end tests use it to avoid the 1.7 GB model.
+- **The nested commit** runs with `--no-verify` and with `GIT_INDEX_FILE` stripped from the environment. It's tested for both `git commit -- paths` and `git commit -a`.
+- **The hook path is quiet:** Hugging Face progress bars are off, and Laya's warning about 11+ option temperatures is filtered, because the question has two options.

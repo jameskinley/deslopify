@@ -190,4 +190,3 @@ CODE_AWARE = [APPROACHES[name] for name in (
 for ensemble in (Ensemble((COMMENT_ONLY, member)) for member in CODE_AWARE):
     APPROACHES[ensemble.name] = ensemble
 
-CURRENT = COMMENT_ONLY

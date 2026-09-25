@@ -1,6 +1,7 @@
-# Scores Laya approaches against data/comments.json and appends each run to telemetry/experiments.jsonl.
-# Run with: python -m src.experiment [--dataset=path] [pattern ...]
+# Scores Laya approaches against research/data/comments.json and appends each run to research/telemetry/experiments.jsonl.
+# Run with: python -m research.experiment [--dataset=path] [pattern ...]
 # Patterns are fnmatch globs over approach names (model/question/format/window), e.g. "english/*/labelled/full".
+# "deslopify" is the shipped prompt (deslopify.laya_judge.DEFAULT_PROMPT) and is the default.
 # Thresholds are fitted on the dev split only, so the holdout split stays an honest check.
 import fnmatch
 import hashlib
@@ -12,12 +13,17 @@ from pathlib import Path
 
 from laya import Router
 
-from .approaches import APPROACHES, CURRENT
-from .cases import DATASET, Case, load_cases
-from .laya_provider import LayaProvider
-from .telemetry import TELEMETRY_DIR, Telemetry
+from deslopify.domain import CommentJudge
+from deslopify.laya_judge import LayaJudge
+from deslopify.telemetry import Telemetry
 
-EXPERIMENTS_LOG = TELEMETRY_DIR / "experiments.jsonl"
+from .approaches import APPROACHES
+from .cases import DATASET, Case, as_comment, load_cases
+from .provider import ResearchJudge
+
+PRODUCT = "deslopify"
+
+EXPERIMENTS_LOG = Path(__file__).parent / "telemetry" / "experiments.jsonl"
 
 def correct(scored: list[tuple[Case, float]], threshold: float) -> int:
     return sum((p > threshold) == case.useful for case, p in scored)
@@ -39,22 +45,23 @@ def dataset_hash(path=DATASET) -> str:
 
 def git_revision() -> str:
     sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "--", "src", "data"], capture_output=True, text=True).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", "src", "research"], capture_output=True, text=True).stdout.strip()
     return sha + ("-dirty" if dirty else "")
 
-def run(approach, router: Router, telemetry: Telemetry, cases: list[Case], dataset: Path) -> dict:
-    provider = LayaProvider(approach, router, telemetry)
+def judge_for(name: str, router: Router, telemetry: Telemetry) -> CommentJudge:
+    if name == PRODUCT:
+        return LayaJudge(router=router, telemetry=telemetry)
+    return ResearchJudge(APPROACHES[name], router, telemetry)
+
+def run(name: str, judge: CommentJudge, telemetry: Telemetry, cases: list[Case], dataset: Path) -> dict:
     first_call = len(telemetry.calls)
-    scored = []
-    for case in cases:
-        outcome = provider.provide(case.comment, "\n".join(case.code), case.target, case.language)[0]
-        scored.append((case, outcome.usefulness))
+    scored = [(case, judge.usefulness(*as_comment(case))) for case in cases]
     dev = [s for s in scored if s[0].split == "dev"]
     holdout = [s for s in scored if s[0].split == "holdout"]
     threshold = fit_threshold(dev)
     calls = telemetry.calls[first_call:]
     return {
-        "approach": approach.name,
+        "approach": name,
         "total_at_fit": correct(scored, threshold),
         "dev_at_fit": correct(dev, threshold),
         "holdout_at_fit": correct(holdout, threshold),
@@ -74,7 +81,7 @@ def run(approach, router: Router, telemetry: Telemetry, cases: list[Case], datas
 def main(args: list[str]) -> None:
     dataset = next((Path(a.split("=", 1)[1]) for a in args if a.startswith("--dataset=")), DATASET)
     patterns = [a for a in args if not a.startswith("--")]
-    names = [n for n in APPROACHES if any(fnmatch.fnmatch(n, p) for p in patterns)] if patterns else [CURRENT.name]
+    names = [n for n in [PRODUCT, *APPROACHES] if any(fnmatch.fnmatch(n, p) for p in patterns)] if patterns else [PRODUCT]
     if not names:
         sys.exit(f"no approaches match {patterns}")
     telemetry = Telemetry()
@@ -83,9 +90,9 @@ def main(args: list[str]) -> None:
     revision = git_revision()
     results = []
     for name in names:
-        result = run(APPROACHES[name], router, telemetry, cases, dataset)
+        result = run(name, judge_for(name, router, telemetry), telemetry, cases, dataset)
         results.append(result)
-        TELEMETRY_DIR.mkdir(exist_ok=True)
+        EXPERIMENTS_LOG.parent.mkdir(exist_ok=True)
         with open(EXPERIMENTS_LOG, "a") as f:
             f.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(), "revision": revision, **result}) + "\n")
         print(f"{name:55} total={result['total_at_fit']:3}/{result['cases']['total']} dev={result['dev_at_fit']:2} "

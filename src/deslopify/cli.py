@@ -11,6 +11,7 @@ from .git_repo import GitRepository
 from .syntax import SYNTAX, syntax_for
 
 
+# main is the entry point
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="deslopify", description="Remove newly added comments that don't add to the code.")
     commands = parser.add_subparsers(dest="command", required=True)

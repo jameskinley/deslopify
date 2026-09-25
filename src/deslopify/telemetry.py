@@ -7,8 +7,6 @@ from pathlib import Path
 
 import torch
 
-TELEMETRY_DIR = Path(__file__).parent.parent / "telemetry"
-
 def peak_rss_mb() -> float:
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return round(rss / 2**20 if sys.platform == "darwin" else rss / 2**10, 1)

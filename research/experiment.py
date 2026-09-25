@@ -1,5 +1,5 @@
-# Scores Laya approaches against data/comments.json and appends each run to telemetry/experiments.jsonl.
-# Run with: python -m src.experiment [--dataset=path] [pattern ...]
+# Scores Laya approaches against research/data/comments.json and appends each run to research/telemetry/experiments.jsonl.
+# Run with: python -m research.experiment [--dataset=path] [pattern ...]
 # Patterns are fnmatch globs over approach names (model/question/format/window), e.g. "english/*/labelled/full".
 # Thresholds are fitted on the dev split only, so the holdout split stays an honest check.
 import fnmatch
@@ -14,10 +14,11 @@ from laya import Router
 
 from .approaches import APPROACHES, CURRENT
 from .cases import DATASET, Case, load_cases
-from .laya_provider import LayaProvider
-from .telemetry import TELEMETRY_DIR, Telemetry
+from deslopify.telemetry import Telemetry
 
-EXPERIMENTS_LOG = TELEMETRY_DIR / "experiments.jsonl"
+from .provider import LayaProvider
+
+EXPERIMENTS_LOG = Path(__file__).parent / "telemetry" / "experiments.jsonl"
 
 def correct(scored: list[tuple[Case, float]], threshold: float) -> int:
     return sum((p > threshold) == case.useful for case, p in scored)
@@ -39,7 +40,7 @@ def dataset_hash(path=DATASET) -> str:
 
 def git_revision() -> str:
     sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "--", "src", "data"], capture_output=True, text=True).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", "src", "research"], capture_output=True, text=True).stdout.strip()
     return sha + ("-dirty" if dirty else "")
 
 def run(approach, router: Router, telemetry: Telemetry, cases: list[Case], dataset: Path) -> dict:
@@ -85,7 +86,7 @@ def main(args: list[str]) -> None:
     for name in names:
         result = run(APPROACHES[name], router, telemetry, cases, dataset)
         results.append(result)
-        TELEMETRY_DIR.mkdir(exist_ok=True)
+        EXPERIMENTS_LOG.parent.mkdir(exist_ok=True)
         with open(EXPERIMENTS_LOG, "a") as f:
             f.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(), "revision": revision, **result}) + "\n")
         print(f"{name:55} total={result['total_at_fit']:3}/{result['cases']['total']} dev={result['dev_at_fit']:2} "

@@ -1,5 +1,5 @@
-# Searches averages of already-run approaches, using the per-case scores in telemetry/experiments.jsonl.
-# Run with: python -m src.ensembles [top_n] [max_size]
+# Searches averages of already-run approaches, using the per-case scores in research/telemetry/experiments.jsonl.
+# Run with: python -m research.ensembles [top_n] [max_size]
 # Only runs against the current dataset are used; thresholds are fitted on dev only.
 import json
 import sys

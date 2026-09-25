@@ -2,7 +2,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-DATASET = Path(__file__).parent.parent / "data" / "comments.json"
+DATASET = Path(__file__).parent / "data" / "comments.json"
 
 @dataclass(frozen=True)
 class Case:

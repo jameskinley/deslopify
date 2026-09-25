@@ -1,12 +1,14 @@
 import time
 
+from dataclasses import dataclass
+
+from deslopify.telemetry import Telemetry
 from laya import Router
-from pydantic import BaseModel
 
 from .approaches import CURRENT, QUESTIONS, Approach, Ensemble
-from .telemetry import Telemetry
 
-class LayaOutcome(BaseModel):
+@dataclass(frozen=True)
+class LayaOutcome:
     usefulness: float
     reason: str | None = None
 

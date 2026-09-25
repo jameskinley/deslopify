@@ -114,3 +114,12 @@ def test_skips_while_a_rebase_is_in_progress(repo):
     (repo / ".git" / "rebase-merge").mkdir()
 
     assert cleanup(repo) is None
+
+
+def test_reverting_a_cleanup_restores_the_comments(repo):
+    commit_file(repo, "a.py", PYTHON)
+    cleanup(repo)
+    git(repo, "revert", "--no-edit", "HEAD")
+
+    assert cleanup(repo) is None
+    assert (repo / "a.py").read_text() == PYTHON

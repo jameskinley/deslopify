@@ -1,0 +1,106 @@
+import argparse
+import importlib
+import os
+import sys
+from importlib.metadata import version
+
+from . import hook
+from .cleanup import Cleanup
+from .domain import CleanupReport, CommentJudge
+from .git_repo import GitRepository
+from .syntax import SYNTAX
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="deslopify", description="Remove newly added comments that don't add to the code.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("install", help="install the post-commit hook in this repository and download the model")
+    commands.add_parser("uninstall", help="remove the post-commit hook")
+    commands.add_parser("check", help="show what would be removed from the last commit, without changing anything")
+    commands.add_parser("run", help="clean up the last commit (what the hook runs)")
+    command = parser.parse_args(argv).command
+    return COMMANDS[command](GitRepository.discover())
+
+
+def install(repo: GitRepository) -> int:
+    try:
+        path = hook.install(repo)
+    except hook.HookError as error:
+        print(f"deslopify: {error}", file=sys.stderr)
+        return 1
+    print(f"Installed {path}")
+    judge = make_judge()
+    if hasattr(judge, "load"):
+        print("Loading the model (downloads about 1.7 GB the first time)…")
+        judge.load()
+    return 0
+
+
+def uninstall(repo: GitRepository) -> int:
+    path = hook.uninstall(repo)
+    print(f"Removed {path}" if path else "No deslopify hook installed")
+    return 0
+
+
+def check(repo: GitRepository) -> int:
+    judge = make_judge()
+    report = cleanup(repo, judge).run(commit=False)
+    _record(repo, judge, report, "check")
+    if report is None:
+        print("Nothing to check: HEAD is a merge or a deslopify commit, or a rebase or merge is in progress")
+        return 0
+    verdicts = sorted(report.kept + report.removed, key=lambda v: (v.comment.path, v.comment.start_line))
+    for verdict in verdicts:
+        action = "keep  " if verdict.keep else "remove"
+        print(f"{action}  {verdict.usefulness:.2f}  {verdict.comment.path}:{verdict.comment.start_line}  {verdict.comment.text}")
+    _print_skipped(report)
+    return 0
+
+
+def run(repo: GitRepository) -> int:
+    if os.environ.get("DESLOPIFY_SKIP") == "1":
+        return 0
+    os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
+    try:
+        judge = make_judge()
+        report = cleanup(repo, judge).run()
+        _record(repo, judge, report, "run")
+    except Exception as error:
+        print(f"deslopify: skipped this commit ({error})", file=sys.stderr)
+        return 0
+    if report and report.commit:
+        short = report.commit[:7]
+        print(f"deslopify: removed {len(report.removed)} comment(s) in {short}; `git revert {short}` to undo")
+    if report:
+        _print_skipped(report)
+    return 0
+
+
+def cleanup(repo: GitRepository, judge: CommentJudge) -> Cleanup:
+    threshold = float(repo.config("deslopify.threshold") or judge.threshold)
+    return Cleanup(repo, SYNTAX, judge, threshold)
+
+
+def make_judge() -> CommentJudge:
+    plugin = os.environ.get("DESLOPIFY_JUDGE")
+    if plugin:
+        module, _, name = plugin.partition(":")
+        return getattr(importlib.import_module(module), name)()
+    from .laya_judge import LayaJudge
+
+    return LayaJudge()
+
+
+def _record(repo: GitRepository, judge: CommentJudge, report: CleanupReport | None, command: str) -> None:
+    telemetry = getattr(judge, "telemetry", None)
+    if report and telemetry and telemetry.calls:
+        telemetry.append_summary(repo.git_dir / "deslopify" / "telemetry.jsonl", command=command, version=version("deslopify"),
+                                 judge=judge.description, kept=len(report.kept), removed=len(report.removed))
+
+
+def _print_skipped(report: CleanupReport) -> None:
+    for path in report.skipped:
+        print(f"deslopify: skipped {path} (uncommitted changes, or removing its comments broke parsing)", file=sys.stderr)
+
+
+COMMANDS = {"install": install, "uninstall": uninstall, "check": check, "run": run}

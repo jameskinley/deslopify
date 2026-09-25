@@ -1,3 +1,4 @@
+import warnings
 from dataclasses import dataclass
 from typing import Callable
 
@@ -44,7 +45,10 @@ class LayaJudge:
         self.threshold = prompt.threshold
 
     def load(self) -> None:
-        self.telemetry.timed_load(self._prompt.model, self._router.load)
+        with warnings.catch_warnings():
+            # Laya warns about temperatures for 11+ option questions; ours has two.
+            warnings.filterwarnings("ignore", message="laya: this checkpoint ships invalid temperatures", category=RuntimeWarning)
+            self.telemetry.timed_load(self._prompt.model, self._router.load)
 
     def usefulness(self, comment: Comment, source: str) -> float:
         self.load()

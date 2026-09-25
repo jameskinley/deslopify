@@ -2,37 +2,49 @@
   {
     "useful": false,
     "comment": "This code is a function that adds two numbers.",
-    "code": ["def add(a, b): return a + b"],
+    "code": [
+      "def add(a, b): return a + b"
+    ],
     "note": "restates the code"
   },
   {
     "useful": true,
     "comment": "This is used to print a string out",
-    "code": ["def printer(string): print(string)"],
+    "code": [
+      "def printer(string): print(string)"
+    ],
     "note": "your original label; it restates the code like the case above (plan Q1)"
   },
   {
     "useful": false,
     "comment": "Increment i by one",
-    "code": ["i += 1"],
+    "code": [
+      "i += 1"
+    ],
     "note": "restates the code"
   },
   {
     "useful": false,
     "comment": "Loop over every user and email them",
-    "code": ["for user in users: send_email(user)"],
+    "code": [
+      "for user in users: send_email(user)"
+    ],
     "note": "restates the code"
   },
   {
     "useful": false,
     "comment": "Changed this to use a set instead of a list",
-    "code": ["seen = set()"],
+    "code": [
+      "seen = set()"
+    ],
     "note": "narrates a change"
   },
   {
     "useful": false,
     "comment": "Returns the user's name",
-    "code": ["def get_name(user): return user.name"],
+    "code": [
+      "def get_name(user): return user.name"
+    ],
     "note": "restates the code"
   },
   {
@@ -56,7 +68,9 @@
   {
     "useful": true,
     "comment": "The API sends timestamps in milliseconds, not seconds",
-    "code": ["created = datetime.fromtimestamp(raw / 1000, tz=timezone.utc)"],
+    "code": [
+      "created = datetime.fromtimestamp(raw / 1000, tz=timezone.utc)"
+    ],
     "note": "outside fact"
   },
   {
@@ -72,13 +86,17 @@
   {
     "useful": false,
     "comment": "Returns the total in pounds",
-    "code": ["def total_pence(items): return sum(i.price_pence for i in items)"],
+    "code": [
+      "def total_pence(items): return sum(i.price_pence for i in items)"
+    ],
     "note": "your call (plan row 11): contradicts the code, which works in pence"
   },
   {
     "useful": false,
     "comment": "Converts a Celsius temperature to Fahrenheit",
-    "code": ["def c_to_f(c): return c * 9 / 5 + 32"],
+    "code": [
+      "def c_to_f(c): return c * 9 / 5 + 32"
+    ],
     "note": "your call (plan row 12): spells out c_to_f, but the formula already shows it"
   },
   {
@@ -111,25 +129,33 @@
   {
     "useful": false,
     "comment": "Fixed the bug from last sprint",
-    "code": ["total = sum(prices) if prices else 0"],
+    "code": [
+      "total = sum(prices) if prices else 0"
+    ],
     "note": "narrates a change, with no detail"
   },
   {
     "useful": false,
     "comment": "Refactored from the old calculate() helper",
-    "code": ["def compute_discount(price, rate): return price * (1 - rate)"],
+    "code": [
+      "def compute_discount(price, rate): return price * (1 - rate)"
+    ],
     "note": "narrates a change"
   },
   {
     "useful": false,
     "comment": "TODO: fix this",
-    "code": ["result = data.strip().split(\",\")"],
+    "code": [
+      "result = data.strip().split(\",\")"
+    ],
     "note": "your call: a TODO that doesn't say what is wrong"
   },
   {
     "useful": false,
     "comment": "Use a list comprehension to build the squares",
-    "code": ["squares = [n * n for n in numbers]"],
+    "code": [
+      "squares = [n * n for n in numbers]"
+    ],
     "note": "explains a language feature the code already shows"
   },
   {
@@ -144,13 +170,17 @@
   {
     "useful": false,
     "comment": "Set the timeout to 30",
-    "code": ["TIMEOUT = 30"],
+    "code": [
+      "TIMEOUT = 30"
+    ],
     "note": "restates the code, and doesn't give the unit or the reason"
   },
   {
     "useful": false,
     "comment": "Return true if the user is an admin",
-    "code": ["def is_admin(user): return user.role == \"admin\""],
+    "code": [
+      "def is_admin(user): return user.role == \"admin\""
+    ],
     "note": "restates the code"
   },
   {
@@ -174,6 +204,7 @@
       "    db.session.commit()",
       "    return event"
     ],
+    "target": 1,
     "note": "bigger context: restates to_utc(...)"
   },
   {
@@ -204,6 +235,7 @@
       "        if self.retries > self.max_retries:",
       "            raise DownloadFailed()"
     ],
+    "target": 6,
     "note": "bigger context: restates self.retries += 1"
   },
   {
@@ -217,24 +249,33 @@
       "        raise ValueError(\"email is invalid\")",
       "    return User(name=name, email=email)"
     ],
+    "target": 1,
     "note": "bigger context: the checks and their messages already say this"
   },
   {
     "useful": false,
     "comment": "Now uses httpx instead of requests",
-    "code": ["client = httpx.Client(timeout=10)"],
+    "code": [
+      "client = httpx.Client(timeout=10)"
+    ],
     "note": "narrates a change"
   },
   {
     "useful": false,
     "comment": "Add the event listener",
-    "code": ["button.addEventListener(\"click\", onSubmit);"],
+    "code": [
+      "button.addEventListener(\"click\", onSubmit);"
+    ],
+    "language": "javascript",
     "note": "JavaScript: restates the code"
   },
   {
     "useful": false,
     "comment": "Select all active users",
-    "code": ["SELECT * FROM users WHERE active = true;"],
+    "code": [
+      "SELECT * FROM users WHERE active = true;"
+    ],
+    "language": "sql",
     "note": "SQL: restates the code"
   },
   {
@@ -246,12 +287,15 @@
       "except Exception:",
       "    log.exception(\"plugin %s failed\", plugin.name)"
     ],
+    "target": 2,
     "note": "explains a choice that looks like a mistake"
   },
   {
     "useful": true,
     "comment": "Don't log the request body: it contains the user's card number",
-    "code": ["log.info(\"payment request received for order %s\", order.id)"],
+    "code": [
+      "log.info(\"payment request received for order %s\", order.id)"
+    ],
     "note": "security constraint"
   },
   {
@@ -267,7 +311,9 @@
   {
     "useful": true,
     "comment": "Matches UK postcodes, e.g. SW1A 1AA",
-    "code": ["POSTCODE = re.compile(r\"^[A-Z]{1,2}\\d[A-Z\\d]? ?\\d[A-Z]{2}$\")"],
+    "code": [
+      "POSTCODE = re.compile(r\"^[A-Z]{1,2}\\d[A-Z\\d]? ?\\d[A-Z]{2}$\")"
+    ],
     "note": "your call: says what, not why, but the regex is hard to read"
   },
   {
@@ -309,13 +355,17 @@
   {
     "useful": true,
     "comment": "Jitter so every worker doesn't hit the API at the same moment after an outage",
-    "code": ["time.sleep(base_delay + random.uniform(0, 1))"],
+    "code": [
+      "time.sleep(base_delay + random.uniform(0, 1))"
+    ],
     "note": "why"
   },
   {
     "useful": true,
     "comment": "Stripe amounts are in the smallest currency unit, so £10.50 is 1050",
-    "code": ["stripe.Charge.create(amount=int(total * 100), currency=\"gbp\")"],
+    "code": [
+      "stripe.Charge.create(amount=int(total * 100), currency=\"gbp\")"
+    ],
     "note": "outside fact"
   },
   {
@@ -355,6 +405,7 @@
       "        if not cursor:",
       "            return invoices"
     ],
+    "target": 3,
     "note": "bigger context: outside constraint"
   },
   {
@@ -369,6 +420,7 @@
       "    )",
       "    return {day: total for day, total in rows}"
     ],
+    "target": 1,
     "note": "bigger context: why"
   },
   {
@@ -379,6 +431,7 @@
       "    expected = hmac.new(secret, payload, hashlib.sha256).hexdigest()",
       "    return hmac.compare_digest(expected, signature)"
     ],
+    "target": 2,
     "note": "your call, bigger context: compare_digest hints at it, but most readers would think == is equivalent"
   },
   {
@@ -392,6 +445,7 @@
       "    order.mark_paid()",
       "    ProcessedEvent.create(event.id)"
     ],
+    "target": 1,
     "note": "bigger context: outside fact that explains the guard"
   },
   {
@@ -410,13 +464,18 @@
   {
     "useful": true,
     "comment": "Workaround for pandas reading these IDs as ints and dropping the leading zero",
-    "code": ["df = pd.read_csv(path, dtype={\"account_id\": str})"],
+    "code": [
+      "df = pd.read_csv(path, dtype={\"account_id\": str})"
+    ],
     "note": "workaround for a library behaviour"
   },
   {
     "useful": true,
     "comment": "Passive listener so scrolling isn't blocked on mobile",
-    "code": ["window.addEventListener(\"touchstart\", onTouch, { passive: true });"],
+    "code": [
+      "window.addEventListener(\"touchstart\", onTouch, { passive: true });"
+    ],
+    "language": "javascript",
     "note": "JavaScript: why"
   },
   {
@@ -428,6 +487,563 @@
       "LEFT JOIN orders o ON o.user_id = u.id",
       "GROUP BY u.id;"
     ],
+    "target": 2,
+    "language": "sql",
     "note": "SQL, bigger context: why"
+  },
+  {
+    "useful": false,
+    "comment": "Get the current user from the session",
+    "code": [
+      "def dashboard(request):",
+      "    user = request.session.get_user()",
+      "    projects = Project.for_owner(user)",
+      "    return render(\"dashboard.html\", projects=projects)"
+    ],
+    "target": 1,
+    "split": "holdout",
+    "note": "bigger context: restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Sort the results by date",
+    "code": [
+      "results.sort(key=lambda r: r.date)"
+    ],
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Create a new dictionary",
+    "code": [
+      "counts = {}"
+    ],
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Added error handling",
+    "code": [
+      "try:",
+      "    send(message)",
+      "except ConnectionError:",
+      "    queue.put(message)"
+    ],
+    "split": "holdout",
+    "note": "narrates a change"
+  },
+  {
+    "useful": false,
+    "comment": "Call the API",
+    "code": [
+      "response = api.get_orders(customer_id)"
+    ],
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Return the result",
+    "code": [
+      "def parse_amount(text):",
+      "    cleaned = text.replace(\",\", \"\").strip()",
+      "    value = Decimal(cleaned)",
+      "    return value"
+    ],
+    "target": 3,
+    "split": "holdout",
+    "note": "bigger context: restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Helper function",
+    "code": [
+      "def _slugify(title): return re.sub(r\"[^a-z0-9]+\", \"-\", title.lower()).strip(\"-\")"
+    ],
+    "split": "holdout",
+    "note": "noise: says nothing about what the regex does"
+  },
+  {
+    "useful": false,
+    "comment": "Removed the old caching layer",
+    "code": [
+      "def get_price(sku): return db.fetch_price(sku)"
+    ],
+    "split": "holdout",
+    "note": "narrates a change"
+  },
+  {
+    "useful": false,
+    "comment": "If the user is not logged in, redirect to login",
+    "code": [
+      "if not request.user.is_authenticated:",
+      "    return redirect(\"/login\")"
+    ],
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Initialise variables",
+    "code": [
+      "total = 0",
+      "count = 0"
+    ],
+    "split": "holdout",
+    "note": "noise"
+  },
+  {
+    "useful": false,
+    "comment": "Loop through each line in the file",
+    "code": [
+      "def count_errors(path):",
+      "    errors = 0",
+      "    with open(path) as f:",
+      "        for line in f:",
+      "            if \"ERROR\" in line:",
+      "                errors += 1",
+      "    return errors"
+    ],
+    "target": 3,
+    "split": "holdout",
+    "note": "bigger context: restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Increase the price by 10%",
+    "code": [
+      "price = price * 1.10"
+    ],
+    "split": "holdout",
+    "note": "restates the code without saying why 10%"
+  },
+  {
+    "useful": false,
+    "comment": "This is a class for users",
+    "code": [
+      "class User:",
+      "    def __init__(self, email):",
+      "        self.email = email"
+    ],
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Map over the items and return their names",
+    "code": [
+      "const names = items.map(item => item.name);"
+    ],
+    "language": "javascript",
+    "split": "holdout",
+    "note": "JavaScript: restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Fetch the user and set state",
+    "code": [
+      "useEffect(() => {",
+      "  fetch(`/api/users/${id}`)",
+      "    .then(res => res.json())",
+      "    .then(setUser);",
+      "}, [id]);"
+    ],
+    "target": 1,
+    "language": "javascript",
+    "split": "holdout",
+    "note": "JavaScript, bigger context: restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Count the orders per customer",
+    "code": [
+      "SELECT customer_id, COUNT(*)",
+      "FROM orders",
+      "GROUP BY customer_id;"
+    ],
+    "language": "sql",
+    "split": "holdout",
+    "note": "SQL: restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Updated to fix the failing tests",
+    "code": [
+      "assert response.status_code == 200"
+    ],
+    "split": "holdout",
+    "note": "narrates a change"
+  },
+  {
+    "useful": false,
+    "comment": "Wait for 5 seconds",
+    "code": [
+      "time.sleep(5)"
+    ],
+    "split": "holdout",
+    "note": "restates the code without saying why"
+  },
+  {
+    "useful": false,
+    "comment": "Sends a welcome email to the given user using the given template.",
+    "code": [
+      "def send_welcome_email(user, template):",
+      "    body = template.render(name=user.first_name)",
+      "    mailer.send(to=user.email, subject=\"Welcome!\", body=body)"
+    ],
+    "split": "holdout",
+    "note": "docstring that restates the function"
+  },
+  {
+    "useful": false,
+    "comment": "Check the status code",
+    "code": [
+      "if response.status_code != 200:",
+      "    raise ApiError(response.text)"
+    ],
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "TODO: refactor",
+    "code": [
+      "def process(order):",
+      "    if order.type == \"retail\":",
+      "        apply_retail_discount(order)",
+      "    elif order.type == \"wholesale\":",
+      "        apply_wholesale_discount(order)",
+      "    order.save()",
+      "    notify(order)"
+    ],
+    "split": "holdout",
+    "note": "your call, bigger context: a TODO that doesn't say what to change"
+  },
+  {
+    "useful": false,
+    "comment": "Retries 5 times before giving up",
+    "code": [
+      "MAX_RETRIES = 3"
+    ],
+    "split": "holdout",
+    "note": "your call: contradicts the code"
+  },
+  {
+    "useful": false,
+    "comment": "Use the logger",
+    "code": [
+      "logger = logging.getLogger(__name__)"
+    ],
+    "split": "holdout",
+    "note": "restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Return an error if the file can't be opened",
+    "code": [
+      "f, err := os.Open(path)",
+      "if err != nil {",
+      "    return err",
+      "}"
+    ],
+    "target": 1,
+    "language": "go",
+    "split": "holdout",
+    "note": "Go: restates the code"
+  },
+  {
+    "useful": false,
+    "comment": "Set the name",
+    "code": [
+      "class Product:",
+      "    def __init__(self, name, price):",
+      "        self.name = name",
+      "        self.price = price",
+      "",
+      "    def rename(self, new_name):",
+      "        self.name = new_name"
+    ],
+    "target": 6,
+    "split": "holdout",
+    "note": "bigger context: restates self.name = new_name"
+  },
+  {
+    "useful": true,
+    "comment": "Batches of 500: the bulk API rejects larger payloads with a 413",
+    "code": [
+      "for i in range(0, len(records), 500):",
+      "    client.bulk_upsert(records[i:i + 500])"
+    ],
+    "split": "holdout",
+    "note": "outside constraint"
+  },
+  {
+    "useful": true,
+    "comment": "Money is kept as integer pence so rounding never drifts across line items",
+    "code": [
+      "total_pence = sum(line.quantity * line.unit_pence for line in lines)"
+    ],
+    "split": "holdout",
+    "note": "design rationale"
+  },
+  {
+    "useful": true,
+    "comment": "Import here, not at the top: the module pulls in torch and doubles CLI start-up time",
+    "code": [
+      "def run_model(args):",
+      "    from .model import load_model",
+      "    model = load_model(args.checkpoint)",
+      "    return model.predict(args.input)"
+    ],
+    "target": 1,
+    "split": "holdout",
+    "note": "bigger context: explains something that looks like a mistake"
+  },
+  {
+    "useful": true,
+    "comment": "Timezone-naive on purpose: the legacy billing DB stores local UK time",
+    "code": [
+      "billed_at = datetime.now()"
+    ],
+    "split": "holdout",
+    "note": "explains something that looks like a mistake"
+  },
+  {
+    "useful": true,
+    "comment": "Sets a flag other workers poll; the actual shutdown happens in the worker loop",
+    "code": [
+      "shutdown_event.set()"
+    ],
+    "split": "holdout",
+    "note": "side effect that lives elsewhere"
+  },
+  {
+    "useful": true,
+    "comment": "Escape before building the LIKE pattern, otherwise a % in the search matches everything",
+    "code": [
+      "def search_products(term):",
+      "    escaped = term.replace(\"%\", r\"\\%\").replace(\"_\", r\"\\_\")",
+      "    return db.query(\"SELECT * FROM products WHERE name LIKE %s\", (f\"%{escaped}%\",))"
+    ],
+    "target": 1,
+    "split": "holdout",
+    "note": "bigger context: why"
+  },
+  {
+    "useful": true,
+    "comment": "Deep copy: callers mutate the returned config and must not affect the cached one",
+    "code": [
+      "return copy.deepcopy(self._config)"
+    ],
+    "split": "holdout",
+    "note": "why"
+  },
+  {
+    "useful": true,
+    "comment": "The mobile app sends 'null' as a string when the field is empty",
+    "code": [
+      "if value in (None, \"\", \"null\"):",
+      "    value = None"
+    ],
+    "split": "holdout",
+    "note": "outside fact"
+  },
+  {
+    "useful": true,
+    "comment": "Hold the lock only while swapping the reference; building the index is slow and happens outside it",
+    "code": [
+      "def refresh(self):",
+      "    new_index = build_index(self._source.read_all())",
+      "    with self._lock:",
+      "        self._index = new_index"
+    ],
+    "target": 2,
+    "split": "holdout",
+    "note": "bigger context: design rationale"
+  },
+  {
+    "useful": true,
+    "comment": "Leap years: February 29th renewals roll to February 28th in non-leap years",
+    "code": [
+      "try:",
+      "    renewal = start.replace(year=start.year + 1)",
+      "except ValueError:",
+      "    renewal = start.replace(year=start.year + 1, day=28)"
+    ],
+    "target": 2,
+    "split": "holdout",
+    "note": "explains a non-obvious branch"
+  },
+  {
+    "useful": true,
+    "comment": "HMRC requires invoice numbers without gaps, so never reuse or skip one on failure",
+    "code": [
+      "with db.transaction():",
+      "    number = InvoiceSequence.next()",
+      "    invoice = Invoice.create(number=number, order=order)"
+    ],
+    "target": 1,
+    "split": "holdout",
+    "note": "outside rule"
+  },
+  {
+    "useful": true,
+    "comment": "Debounced so we don't fire a search request on every keystroke",
+    "code": [
+      "input.addEventListener(\"input\", debounce(runSearch, 300));"
+    ],
+    "language": "javascript",
+    "split": "holdout",
+    "note": "JavaScript: why"
+  },
+  {
+    "useful": true,
+    "comment": "sorted() is stable, so equal scores keep their original submission order",
+    "code": [
+      "ranked = sorted(entries, key=lambda e: -e.score)"
+    ],
+    "split": "holdout",
+    "note": "hidden behaviour the code relies on"
+  },
+  {
+    "useful": true,
+    "comment": "Tests replace this with a fake clock; don't call time.time() directly",
+    "code": [
+      "class Scheduler:",
+      "    def __init__(self, clock=time.time):",
+      "        self._clock = clock"
+    ],
+    "target": 1,
+    "split": "holdout",
+    "note": "constraint that lives elsewhere"
+  },
+  {
+    "useful": true,
+    "comment": "Zero-width space: some email clients autolink bare domains otherwise",
+    "code": [
+      "display = domain.replace(\".\", \".\\u200b\")"
+    ],
+    "split": "holdout",
+    "note": "explains odd-looking code"
+  },
+  {
+    "useful": true,
+    "comment": "Read the whole body before releasing: the pool reuses sockets and a half-read one corrupts the next request",
+    "code": [
+      "def fetch_status(url):",
+      "    response = pool.request(\"GET\", url, preload_content=False)",
+      "    body = response.read()",
+      "    response.release_conn()",
+      "    return json.loads(body)[\"status\"]"
+    ],
+    "target": 2,
+    "split": "holdout",
+    "note": "bigger context: why"
+  },
+  {
+    "useful": true,
+    "comment": "Rate limit is per API key, not per IP, so the whole worker pool shares one bucket",
+    "code": [
+      "limiter = RateLimiter(key=api_key, per_minute=60)"
+    ],
+    "split": "holdout",
+    "note": "outside fact"
+  },
+  {
+    "useful": true,
+    "comment": "Python's % is never negative here, unlike C, so position 0 wraps to the end",
+    "code": [
+      "index = (position - 1) % len(ring)"
+    ],
+    "split": "holdout",
+    "note": "your call: explains language behaviour the code relies on"
+  },
+  {
+    "useful": true,
+    "comment": "NOT EXISTS rather than NOT IN: NOT IN returns no rows if any refund has a NULL order_id",
+    "code": [
+      "SELECT o.id",
+      "FROM orders o",
+      "WHERE NOT EXISTS (",
+      "    SELECT 1 FROM refunds r WHERE r.order_id = o.id",
+      ");"
+    ],
+    "target": 2,
+    "language": "sql",
+    "split": "holdout",
+    "note": "SQL, bigger context: why"
+  },
+  {
+    "useful": true,
+    "comment": "Bump this when the cache format changes, or old workers will read new entries",
+    "code": [
+      "CACHE_VERSION = 4"
+    ],
+    "split": "holdout",
+    "note": "maintenance rule"
+  },
+  {
+    "useful": true,
+    "comment": "Not thread-safe: create one per request",
+    "code": [
+      "class ReportBuilder:",
+      "    def __init__(self):",
+      "        self._rows = []",
+      "",
+      "    def add(self, row):",
+      "        self._rows.append(row)",
+      "",
+      "    def build(self):",
+      "        return render_table(self._rows)"
+    ],
+    "split": "holdout",
+    "note": "bigger context: constraint the code can't show"
+  },
+  {
+    "useful": true,
+    "comment": "The route length is in metres; the mapping library expects kilometres",
+    "code": [
+      "distance_km = route.length / 1000"
+    ],
+    "split": "holdout",
+    "note": "outside fact"
+  },
+  {
+    "useful": true,
+    "comment": "The body must be closed even when we don't read it, or the connection leaks",
+    "code": [
+      "resp, err := http.Get(url)",
+      "if err != nil {",
+      "    return err",
+      "}",
+      "defer resp.Body.Close()"
+    ],
+    "target": 4,
+    "language": "go",
+    "split": "holdout",
+    "note": "Go: why"
+  },
+  {
+    "useful": true,
+    "comment": "Order of the checks matters: is_banned is cheap, has_paid calls the billing service",
+    "code": [
+      "if user.is_banned or not has_paid(user):",
+      "    raise Forbidden()"
+    ],
+    "split": "holdout",
+    "note": "performance rationale"
+  },
+  {
+    "useful": true,
+    "comment": "Copied from the vendor SDK (MIT licence) because the SDK pins an old requests version",
+    "code": [
+      "def sign_request(secret, method, path, body):",
+      "    message = f\"{method}\\n{path}\\n{hashlib.sha256(body).hexdigest()}\"",
+      "    return hmac.new(secret, message.encode(), hashlib.sha256).hexdigest()"
+    ],
+    "split": "holdout",
+    "note": "your call, bigger context: history, but says why the code is copied and under what licence"
   }
 ]

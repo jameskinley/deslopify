@@ -249,3 +249,41 @@ Run `python -m src.compare_questions` to score question variants, or `python -m 
 - Most misses fall between 0.43 and 0.59.
 - Two of the three narrates-a-change cases fail (the set/list one and the httpx one).
 - Most of the longer useful cases score just under 0.5, and so do the "why" comments whose reason is an outside or ordering constraint.
+
+---
+
+## Round 3: 100 cases, approach grid, telemetry (branch `prompt-tuning`)
+
+**Result: 90/100, which meets the target.** The approach is `typed-decisions/ab-i0a0b1/json/none`:
+- the `typed-decisions` checkpoint
+- the choice question with the original instructions and "useful" text, and the redundant text "only repeats what the code already says in words, or is a note about an edit, or says nothing"
+- a JSON state that contains the comment and no code
+
+It scores 44/50 dev and 46/50 holdout. The fitted cut-off is exactly 0.5. It takes 23.5 ms per comment on MPS, loads in about 2 s, and uses about 2 GB of GPU memory.
+
+How to run:
+- `python -m src.app` asserts at least 90/100 and prints the telemetry summary.
+- `python -m src.experiment [--dataset=path] "<glob>"` scores approaches. Every run is appended to `telemetry/experiments.jsonl` with the git revision, dataset hash, per-case scores and on-device telemetry.
+- `python -m src.ensembles` searches averages offline from logged scores.
+
+Method: the 50 new cases are the holdout split. Cut-offs are fitted on the dev split only, and approaches are picked by dev accuracy. Holdout is only used as a check.
+
+Findings, in order of impact:
+
+| lever | effect (total /100) |
+|---|---|
+| checkpoint: `english` → `typed-decisions` | 70 → 79 (same prompt) |
+| redundant wording (b1) + JSON state | 79 → 83 |
+| context: full code → comment only | 83 → **90** |
+| question type | choice ≫ score > noul on every checkpoint; `multilingual` weakest |
+| averaging several approaches | up to 94, but holdout stays at 46/50, at 2–3× the latency |
+| inline comment (inside the code) instead of labelled | worse almost everywhere |
+| reviewer-style keys (`keep`/`remove`) | much worse (about 55): the key words pull the answer |
+
+**Caveat: the winner never sees the code.** `data/context_pairs.json` has 10 pairs where the same comment is useful or redundant depending on the code, e.g. "Timeout in seconds" above `TIMEOUT = 30` versus above `TIMEOUT_SECONDS = 30`.
+- The comment-only approach can't separate them (0/10 pairs).
+- Code-aware approaches move the score the right way on 7–9 of 10 pairs, but the shift is too small to change the decision. With cut-offs from the main set, every approach gets 10–13 of 20.
+
+In short, Laya is judging how the comment is worded, not comparing it with the code. Redundancy that depends on context needs something else, such as fine-tuning or a different model.
+
+Of the 10 remaining misses, 3 are "your call" labels: "Round up to the next power of two", "Retries 5 times before giving up" and "Copied from the vendor SDK…". 90/100 is right at the target, so any label change moves it.

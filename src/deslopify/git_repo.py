@@ -18,8 +18,8 @@ class GitRepository:
     def discover(cls, cwd: Path | None = None) -> "GitRepository":
         return cls(Path(_git(cwd or Path.cwd(), "rev-parse", "--show-toplevel").strip()))
 
-    def git(self, *args: str) -> str:
-        return _git(self.root, *args)
+    def git(self, *args: str, input: str | None = None) -> str:
+        return _git(self.root, *args, input=input)
 
     @property
     def git_dir(self) -> Path:
@@ -59,7 +59,7 @@ class GitRepository:
         (self.root / path).write_bytes(content.encode())
 
     def commit(self, paths: list[str], message: str) -> str:
-        self.git("commit", "--quiet", "--no-verify", "--message", message, "--", *paths)
+        self.git("commit", "--quiet", "--no-verify", "--file", "-", "--", *paths, input=message)
         return self.git("rev-parse", "HEAD").strip()
 
 
@@ -67,5 +67,5 @@ def _env() -> dict[str, str]:
     return {key: value for key, value in os.environ.items() if key != "GIT_INDEX_FILE"} | {"DESLOPIFY_SKIP": "1"}
 
 
-def _git(cwd: Path, *args: str) -> str:
-    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True, env=_env()).stdout
+def _git(cwd: Path, *args: str, input: str | None = None) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, input=input, check=True, capture_output=True, text=True, env=_env()).stdout

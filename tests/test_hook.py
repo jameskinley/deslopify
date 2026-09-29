@@ -115,3 +115,41 @@ def test_squash_merges_are_ignored(hooked):
 
     assert git(repo, "log", "-1", "--format=%s").startswith("Squashed commit of the following:")
     assert "# Set y" in (repo / "b.py").read_text()
+
+
+def commit_with_judge(repo, judge):
+    hook.install(GitRepository(repo))
+    (repo / "a.py").write_text(PYTHON)
+    git(repo, "add", "a.py")
+    env = os.environ | {"DESLOPIFY_JUDGE": f"conftest:{judge}", "PYTHONPATH": str(Path(__file__).parent)}
+    return subprocess.run(["git", "commit", "-q", "-m", "Add retry"], cwd=repo, env=env, capture_output=True, text=True)
+
+
+def log_of(repo):
+    return (repo / ".git" / "deslopify" / "deslopify.log").read_text()
+
+
+def test_each_run_is_logged(repo):
+    commit_with_judge(repo, "KeywordJudge")
+
+    log = log_of(repo)
+    assert "run started (deslopify " in log
+    assert "judged 2 comments: kept 1, removed 1" in log
+    assert "run finished in" in log
+
+
+def test_a_failure_is_logged_with_its_traceback_and_the_commit_still_succeeds(repo):
+    result = commit_with_judge(repo, "ExplodingJudge")
+
+    assert result.returncode == 0
+    assert git(repo, "log", "--format=%s") == "Add retry\n"
+    assert "deslopify.log" in result.stderr
+    log = log_of(repo)
+    assert "run failed" in log and "Traceback" in log and "RuntimeError: the judge exploded" in log
+
+
+def test_a_native_crash_is_logged(repo):
+    result = commit_with_judge(repo, "SegfaultingJudge")
+
+    assert result.returncode == 0
+    assert "Fatal Python error: Segmentation fault" in log_of(repo)

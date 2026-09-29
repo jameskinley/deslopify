@@ -56,3 +56,5 @@ git config --global deslopify.subject "chore: remove {count} redundant comments"
 ```
 
 The commit body always lists each removed comment's location, score and text, and ends with a `Deslopify: <sha>` trailer. To skip once, run `DESLOPIFY_SKIP=1 git commit …`.
+
+Every run is logged to `.git/deslopify/deslopify.log`: what it judged, removed and skipped, and why, how long it took, and a full traceback if it fails, including native crashes.

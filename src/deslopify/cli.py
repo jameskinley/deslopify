@@ -3,9 +3,10 @@ import importlib
 import os
 import subprocess
 import sys
+import time
 from importlib.metadata import version
 
-from . import hook, update
+from . import hook, logs, update
 from .cleanup import Cleanup
 from .domain import CleanupReport, CommentJudge
 from .git_repo import GitRepository
@@ -25,7 +26,20 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "update":
         return update_to_latest(check_only=args.check)
-    return COMMANDS[args.command](GitRepository.discover())
+    repo = GitRepository.discover()
+    log_path = logs.start(repo.git_dir)
+    started = time.perf_counter()
+    logs.LOG.info("%s started (deslopify %s)", args.command, version("deslopify"))
+    try:
+        code = COMMANDS[args.command](repo)
+    except Exception as error:
+        logs.LOG.exception("%s failed after %.1fs", args.command, time.perf_counter() - started)
+        if args.command != "run":
+            raise
+        print(f"deslopify: skipped this commit ({error}); details in {log_path}", file=sys.stderr)
+        return 0
+    logs.LOG.info("%s finished in %.1fs", args.command, time.perf_counter() - started)
+    return code
 
 
 def update_to_latest(check_only: bool) -> int:
@@ -73,6 +87,7 @@ def check(repo: GitRepository) -> int:
     judge = make_judge()
     report = cleanup(repo, judge).run(commit=False)
     _record(repo, judge, report, "check")
+    _log_report(report)
     if report is None:
         print("Nothing to check: HEAD is a merge or a deslopify commit, or a rebase or merge is in progress")
         return 0
@@ -86,15 +101,13 @@ def check(repo: GitRepository) -> int:
 
 def run(repo: GitRepository) -> int:
     if os.environ.get("DESLOPIFY_SKIP") == "1":
+        logs.LOG.info("skipped: DESLOPIFY_SKIP is set")
         return 0
     os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
-    try:
-        judge = make_judge()
-        report = cleanup(repo, judge).run()
-        _record(repo, judge, report, "run")
-    except Exception as error:
-        print(f"deslopify: skipped this commit ({error})", file=sys.stderr)
-        return 0
+    judge = make_judge()
+    report = cleanup(repo, judge).run()
+    _record(repo, judge, report, "run")
+    _log_report(report)
     if report and report.commit:
         short = report.commit[:7]
         print(f"deslopify: removed {len(report.removed)} comment(s) in {short}; `git revert {short}` to undo")
@@ -127,9 +140,18 @@ def _record(repo: GitRepository, judge: CommentJudge, report: CleanupReport | No
                                  judge=judge.description, kept=len(report.kept), removed=len(report.removed))
 
 
+def _log_report(report: CleanupReport | None) -> None:
+    if report is None:
+        logs.LOG.info("nothing to do: HEAD is a merge, revert or deslopify commit, or an operation is in progress")
+        return
+    judged = len(report.kept) + len(report.removed)
+    logs.LOG.info("%s: judged %d comments: kept %d, removed %d%s", report.source.sha[:7], judged, len(report.kept),
+                  len(report.removed), f", cleanup commit {report.commit[:7]}" if report.commit else "")
+
+
 def _print_skipped(report: CleanupReport) -> None:
     for path in report.skipped:
-        print(f"deslopify: skipped {path} (uncommitted changes, or removing its comments broke parsing)", file=sys.stderr)
+        print(f"deslopify: skipped {path}; the reason is in .git/deslopify/deslopify.log", file=sys.stderr)
 
 
 COMMANDS = {"install": install, "uninstall": uninstall, "check": check, "run": run}

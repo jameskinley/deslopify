@@ -32,3 +32,15 @@ def repo(tmp_path):
     git(tmp_path, "config", "user.name", "Test")
     git(tmp_path, "config", "commit.gpgsign", "false")
     return tmp_path
+
+
+class ExplodingJudge(KeywordJudge):
+    def usefulness(self, comment, source):
+        raise RuntimeError("the judge exploded")
+
+
+class SegfaultingJudge(KeywordJudge):
+    def usefulness(self, comment, source):
+        import faulthandler
+
+        faulthandler._sigsegv()

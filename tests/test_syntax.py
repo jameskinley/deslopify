@@ -170,3 +170,14 @@ def test_javadoc_with_text_on_its_opening_line_is_judged_whole():
 
     (comment,) = SYNTAX.comments("A.java", source)
     assert comment.text == "Opens the pool. @return the pool"
+
+
+def test_thousands_of_comments_do_not_crash():
+    import gc
+
+    python = "".join(f"# Set value {i}\nx{i} = {i}  # assign x{i}\n" for i in range(2000))
+    java = "class Big {\n" + "".join(f"    /**\n     * Value {i}.\n     *\n     * @return {i}\n     */\n    int v{i}() {{ return {i}; }} // it\n" for i in range(500)) + "}\n"
+    for path, source in (("big.py", python), ("Big.java", java)):
+        comments = SYNTAX.comments(path, source)
+        assert SYNTAX.comments(path, SYNTAX.without(source, comments)) == []
+    gc.collect()

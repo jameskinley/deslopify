@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "deslopify"
-version = "1.3.0"
+version = "1.4.0"
 description = "A git post-commit hook that removes newly added comments which don't add to the code, judged on-device by Laya."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "laya==0.3.20",
-    "tree-sitter>=0.25",
+    "tree-sitter>=0.25,<0.26",
     "tree-sitter-python>=0.25",
     "tree-sitter-java>=0.23",
 ]

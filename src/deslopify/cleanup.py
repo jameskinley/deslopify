@@ -1,8 +1,10 @@
+import logging
 from dataclasses import replace
 
 from .domain import CleanupReport, CommentJudge, CommentSyntax, Repository, Revision, Verdict
 
 TRAILER = "Deslopify"
+LOG = logging.getLogger(__name__)
 
 
 class Cleanup:
@@ -27,8 +29,13 @@ class Cleanup:
             kept += [v for v in verdicts if v.keep]
             if not useless:
                 continue
+            if self._repo.has_uncommitted_changes(path):
+                LOG.warning("%s: skipped %d comment(s) because the file has uncommitted changes", path, len(useless))
+                skipped.append(path)
+                continue
             cleaned = self._syntax.without(source, [v.comment for v in useless])
-            if self._repo.has_uncommitted_changes(path) or not self._still_valid(path, source, cleaned):
+            if not self._still_valid(path, source, cleaned):
+                LOG.warning("%s: skipped %d comment(s) because removing them would stop the file parsing", path, len(useless))
                 skipped.append(path)
                 continue
             removed += useless

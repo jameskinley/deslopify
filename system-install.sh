@@ -19,7 +19,7 @@ fi
 mkdir -p "$BIN"
 ln -sf "$VENV/bin/deslopify" "$BIN/deslopify"
 
-echo "Installed $BIN/deslopify"
+echo "Installed $BIN/deslopify ($("$VENV/bin/deslopify" --version))"
 case ":$PATH:" in
     *":$BIN:"*) ;;
     *) echo "Add $BIN to your PATH to use it" ;;

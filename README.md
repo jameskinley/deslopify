@@ -20,6 +20,7 @@ Run these inside a repository:
 | `deslopify uninstall` | Removes the hook, if deslopify wrote it. |
 | `deslopify check` | Previews what the hook would do to the last commit: every added comment with its score and keep/remove decision. It changes nothing. |
 | `deslopify run` | Cleans up the last commit now. This is what the hook runs; use it by hand if you skipped the hook. |
+| `deslopify --version` | Prints the installed version, to confirm an update was picked up. `system-install.sh` prints it too. |
 
 ## How it works
 

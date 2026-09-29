@@ -13,6 +13,7 @@ from .syntax import SYNTAX, syntax_for
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="deslopify", description="Remove newly added comments that don't add to the code.")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {version('deslopify')}")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("install", help="install the post-commit hook in this repository and download the model")
     commands.add_parser("uninstall", help="remove the post-commit hook")

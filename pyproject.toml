@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "deslopify"
-version = "0.1.0"
+version = "1.2.0"
 description = "A git post-commit hook that removes newly added comments which don't add to the code, judged on-device by Laya."
 readme = "README.md"
 requires-python = ">=3.10"

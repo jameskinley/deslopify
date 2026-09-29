@@ -44,7 +44,7 @@ def update_to_latest(check_only: bool) -> int:
     if update.is_editable():
         print(f"deslopify {update.label(latest)} is available, but this is an editable install; update its checkout with git instead")
         return 1
-    print(f"Updating deslopify {update.label(current)} → {update.label(latest)}…")
+    print(f"Updating deslopify {update.label(current)} → {update.label(latest)}…", flush=True)
     update.install(url, latest)
     return subprocess.run([sys.executable, "-m", "deslopify", "--version"]).returncode
 

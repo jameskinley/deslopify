@@ -1,10 +1,11 @@
 import argparse
 import importlib
 import os
+import subprocess
 import sys
 from importlib.metadata import version
 
-from . import hook
+from . import hook, update
 from .cleanup import Cleanup
 from .domain import CleanupReport, CommentJudge
 from .git_repo import GitRepository
@@ -19,8 +20,33 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("uninstall", help="remove the post-commit hook")
     commands.add_parser("check", help="show what would be removed from the last commit, without changing anything")
     commands.add_parser("run", help="clean up the last commit (what the hook runs)")
-    command = parser.parse_args(argv).command
-    return COMMANDS[command](GitRepository.discover())
+    updates = commands.add_parser("update", help="update deslopify to the latest release on its remote")
+    updates.add_argument("--check", action="store_true", help="only report whether an update is available")
+    args = parser.parse_args(argv)
+    if args.command == "update":
+        return update_to_latest(check_only=args.check)
+    return COMMANDS[args.command](GitRepository.discover())
+
+
+def update_to_latest(check_only: bool) -> int:
+    current, url = update.installed(), update.source()
+    try:
+        latest = update.latest_release(url)
+    except subprocess.CalledProcessError as error:
+        print(f"deslopify: couldn't read releases from {url}: {error.stderr.strip()}", file=sys.stderr)
+        return 1
+    if latest is None or latest <= current:
+        print(f"deslopify {update.label(current)} is up to date")
+        return 0
+    if check_only:
+        print(f"deslopify {update.label(latest)} is available (installed: {update.label(current)}); run `deslopify update`")
+        return 0
+    if update.is_editable():
+        print(f"deslopify {update.label(latest)} is available, but this is an editable install; update its checkout with git instead")
+        return 1
+    print(f"Updating deslopify {update.label(current)} → {update.label(latest)}…")
+    update.install(url, latest)
+    return subprocess.run([sys.executable, "-m", "deslopify", "--version"]).returncode
 
 
 def install(repo: GitRepository) -> int:

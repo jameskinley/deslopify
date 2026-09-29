@@ -98,10 +98,12 @@ def test_python_skips_shebang_and_encoding():
     assert SYNTAX.comments("a.py", source) == []
 
 
-def test_java_skips_javadoc_but_judges_block_comments():
-    source = "class A {\n    /** The name. */\n    String name;\n    /* Cached for the session */\n    int id;\n}\n"
-    (comment,) = SYNTAX.comments("A.java", source)
-    assert (comment.text, comment.start_line, comment.target_line) == ("Cached for the session", 4, 5)
+def test_java_judges_javadoc_and_block_comments():
+    source = "class A {\n    /**\n     * The name.\n     * @return the name\n     */\n    String name() { return name; }\n    /* Cached for the session */\n    int id;\n}\n"
+    javadoc, block = SYNTAX.comments("A.java", source)
+    assert (javadoc.text, javadoc.start_line, javadoc.end_line, javadoc.target_line) == ("The name. @return the name", 2, 5, 6)
+    assert (block.text, block.target_line) == ("Cached for the session", 8)
+    assert SYNTAX.without(source, [javadoc]).startswith("class A {\n    String name()")
 
 
 def test_multiline_block_comment_text_drops_the_stars():
@@ -120,3 +122,51 @@ def test_removal_is_correct_after_non_ascii_text():
 def test_is_valid_detects_broken_source():
     assert SYNTAX.is_valid("a.py", "x = 1\n")
     assert not SYNTAX.is_valid("a.py", "def (:\n")
+
+
+JAVADOC = '''\
+class A {
+    /**
+     * Opens the pool lazily; call start() first.
+     *
+     * This method returns the pool.
+     *
+     * @return the pool
+     */
+    Pool pool() { return pool; }
+}
+'''
+
+
+def test_javadoc_paragraphs_are_judged_separately():
+    first, second, tags = SYNTAX.comments("A.java", JAVADOC)
+
+    assert [c.text for c in (first, second, tags)] == [
+        "Opens the pool lazily; call start() first.", "This method returns the pool.", "@return the pool"]
+    assert [(c.start_line, c.end_line, c.target_line) for c in (first, second, tags)] == [(3, 3, 9), (5, 5, 9), (7, 7, 9)]
+
+
+def test_removing_some_paragraphs_keeps_the_rest_of_the_javadoc_tidy():
+    _, second, tags = SYNTAX.comments("A.java", JAVADOC)
+
+    assert SYNTAX.without(JAVADOC, [second, tags]) == JAVADOC.replace(
+        "     *\n     * This method returns the pool.\n     *\n     * @return the pool\n", "")
+
+
+def test_removing_a_middle_paragraph_keeps_one_blank_line_between_the_others():
+    _, second, _ = SYNTAX.comments("A.java", JAVADOC)
+
+    assert SYNTAX.without(JAVADOC, [second]) == JAVADOC.replace("     * This method returns the pool.\n     *\n", "")
+
+
+def test_removing_every_paragraph_removes_the_whole_javadoc():
+    cleaned = SYNTAX.without(JAVADOC, SYNTAX.comments("A.java", JAVADOC))
+
+    assert cleaned == "class A {\n    Pool pool() { return pool; }\n}\n"
+
+
+def test_javadoc_with_text_on_its_opening_line_is_judged_whole():
+    source = "class A {\n    /** Opens the pool.\n     *\n     * @return the pool\n     */\n    Pool pool() { return pool; }\n}\n"
+
+    (comment,) = SYNTAX.comments("A.java", source)
+    assert comment.text == "Opens the pool. @return the pool"

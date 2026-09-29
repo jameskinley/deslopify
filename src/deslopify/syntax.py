@@ -31,7 +31,7 @@ JAVA = LanguageSpec(
     extensions=(".java",),
     grammar=Language(tree_sitter_java.language()),
     line_comment="line_comment",
-    skip=re.compile(r"^/\*\*|^//\s*((end)?region\b|noinspection|language=)|NOSONAR|CHECKSTYLE|@formatter:|\$NON-NLS"),
+    skip=re.compile(r"^//\s*((end)?region\b|noinspection|language=)|NOSONAR|CHECKSTYLE|@formatter:|\$NON-NLS"),
 )
 
 
@@ -62,24 +62,103 @@ class TreeSitterSyntax:
             start = len(data[:node.start_byte].decode())
             end = len(data[:node.end_byte].decode())
             found.append(_Found(node, start, end, _has_code_beside(source, start, end)))
-        return [_comment(path, spec, group, source) for group in _blocks(found, spec)]
+        lines = source.split("\n")
+        comments = []
+        for group in _blocks(found, spec):
+            paragraphs = None if len(group) > 1 or group[0].trailing else _paragraphs(lines, group[0].node)
+            if paragraphs:
+                comments += [_paragraph_comment(path, spec, lines, paragraph, group[0].node, source) for paragraph in paragraphs]
+            else:
+                comments.append(_comment(path, spec, group, source))
+        return comments
 
     def without(self, source: str, comments: list[Comment]) -> str:
-        for comment in sorted(comments, key=lambda c: c.span[0], reverse=True):
-            start, end = comment.span
-            if comment.trailing:
-                if source[_line_start(source, start):start].strip():
-                    start = len(source[:start].rstrip(" \t"))
-                else:
-                    end = len(source) - len(source[end:].lstrip(" \t"))
-                source = source[:start] + source[end:]
-            else:
-                source = source[:_line_start(source, start)] + source[_next_line_start(source, end):]
+        if not comments:
+            return source
+        spec = self._by_extension[PurePath(comments[0].path).suffix]
+        lines = source.split("\n")
+        removed = {comment.span for comment in comments}
+        edits, handled = [], set()
+        for node in _comment_nodes(self._parsers[spec.name].parse(source.encode()).root_node):
+            paragraphs = _paragraphs(lines, node)
+            gone = {_span(lines, p) for p in paragraphs or ()} & removed
+            if gone:
+                handled |= gone
+                edits.append(_rebuild(lines, node, [p for p in paragraphs if _span(lines, p) not in gone]))
+        for comment in comments:
+            if comment.span not in handled:
+                edits.append(_removal(source, comment))
+        for start, end, replacement in sorted(edits, reverse=True):
+            source = source[:start] + replacement + source[end:]
         return source
 
     def is_valid(self, path: str, source: str) -> bool:
         spec = self._by_extension[PurePath(path).suffix]
         return not self._parsers[spec.name].parse(source.encode()).root_node.has_error
+
+
+def _removal(source: str, comment: Comment) -> tuple[int, int, str]:
+    start, end = comment.span
+    if not comment.trailing:
+        return _line_start(source, start), _next_line_start(source, end), ""
+    if source[_line_start(source, start):start].strip():
+        return len(source[:start].rstrip(" \t")), end, ""
+    return start, len(source) - len(source[end:].lstrip(" \t")), ""
+
+
+def _content(line: str) -> str:
+    return line.strip().lstrip("*").strip()
+
+
+def _paragraphs(lines: list[str], node: Node) -> list[tuple[int, int]] | None:
+    first, last = node.start_point.row, node.end_point.row
+    if lines[first].strip() not in ("/*", "/**") or lines[last].strip() != "*/":
+        return None
+    paragraphs: list[tuple[int, int]] = []
+    for row in range(first + 1, last):
+        if not _content(lines[row]):
+            continue
+        if paragraphs and paragraphs[-1][1] == row - 1:
+            paragraphs[-1] = (paragraphs[-1][0], row)
+        else:
+            paragraphs.append((row, row))
+    return paragraphs if len(paragraphs) > 1 else None
+
+
+def _offset(lines: list[str], row: int) -> int:
+    return sum(len(line) + 1 for line in lines[:row])
+
+
+def _span(lines: list[str], paragraph: tuple[int, int]) -> tuple[int, int]:
+    first, last = paragraph
+    return _offset(lines, first), _offset(lines, last) + len(lines[last])
+
+
+def _paragraph_comment(path: str, spec: LanguageSpec, lines: list[str], paragraph: tuple[int, int], node: Node, source: str) -> Comment:
+    first, last = paragraph
+    return Comment(
+        path=path,
+        language=spec.name,
+        text=" ".join(_content(line) for line in lines[first:last + 1]),
+        start_line=first + 1,
+        end_line=last + 1,
+        target_line=_next_code_line(source, node.end_point.row + 1),
+        trailing=False,
+        span=_span(lines, paragraph),
+    )
+
+
+def _rebuild(lines: list[str], node: Node, kept: list[tuple[int, int]]) -> tuple[int, int, str]:
+    first, last = node.start_point.row, node.end_point.row
+    newline = "\n" if last + 1 < len(lines) else ""
+    start, end = _offset(lines, first), _offset(lines, last) + len(lines[last]) + len(newline)
+    if not kept:
+        return start, end, ""
+    separator = next(lines[row] for row in range(first + 1, last) if not _content(lines[row]))
+    body = [lines[first]]
+    for index, (top, bottom) in enumerate(kept):
+        body += ([separator] if index else []) + lines[top:bottom + 1]
+    return start, end, "\n".join(body + [lines[last]]) + newline
 
 
 def _comment_nodes(node: Node):

@@ -149,3 +149,68 @@ def test_unknown_language_in_config_is_an_error(repo):
     git(repo, "config", "deslopify.languages", "python,cobol")
     with pytest.raises(ValueError, match="cobol"):
         cli.cleanup(GitRepository(repo), KeywordJudge())
+
+
+def replay(root, since, threshold, **kwargs):
+    repo = GitRepository(root)
+    return Cleanup(repo, SYNTAX, KeywordJudge(), threshold=threshold).replay(repo.revision(since), **kwargs)
+
+
+def test_replay_removes_comments_that_a_higher_threshold_no_longer_keeps(repo):
+    commit_file(repo, "seed.txt", "seed\n")
+    commit_file(repo, "a.py", PYTHON)
+    first = git(repo, "rev-parse", "HEAD").strip()
+    cleanup(repo)
+    commit_file(repo, "b.py", "# Cached because lookups are slow\ncache = {}\n")
+
+    report = replay(repo, first, threshold=0.95)
+
+    assert sorted(v.comment.text for v in report.removed) == ["Cached because lookups are slow", "Retry because the API is flaky"]
+    assert (repo / "a.py").read_text() == "i += 1\nretry()\n"
+    assert (repo / "b.py").read_text() == "cache = {}\n"
+
+
+def test_replay_leaves_comments_added_before_the_given_commit(repo):
+    commit_file(repo, "a.py", "# Old note\nx = 1\n")
+    commit_file(repo, "a.py", "# Old note\nx = 1\n# New note\ny = 2\n")
+    second = git(repo, "rev-parse", "HEAD").strip()
+
+    report = replay(repo, second, threshold=0.5)
+
+    assert [v.comment.text for v in report.removed] == ["New note"]
+    assert (repo / "a.py").read_text() == "# Old note\nx = 1\ny = 2\n"
+
+
+def test_replay_from_the_first_commit(repo):
+    commit_file(repo, "a.py", PYTHON)
+    root = git(repo, "rev-parse", "HEAD").strip()
+
+    report = replay(repo, root, threshold=0.5)
+
+    assert [v.comment.text for v in report.removed] == ["Increment i"]
+
+
+def test_replay_commit_names_the_range_and_is_not_cleaned_again(repo):
+    commit_file(repo, "seed.txt", "seed\n")
+    commit_file(repo, "a.py", PYTHON)
+    first = git(repo, "rev-parse", "--short", "HEAD").strip()
+    commit_file(repo, "b.py", "# Set b\nb = 1\n")
+    head = git(repo, "rev-parse", "--short", "HEAD").strip()
+
+    replay(repo, first, threshold=0.5)
+
+    message = git(repo, "log", "-1", "--format=%B")
+    assert f"added in {first}^..{head}, as not useful" in message
+    assert message.strip().endswith(f"Deslopify: {first}^..{head}")
+    assert cleanup(repo) is None
+
+
+def test_replay_check_changes_nothing(repo):
+    commit_file(repo, "a.py", PYTHON)
+    root = git(repo, "rev-parse", "HEAD").strip()
+    head = git(repo, "rev-parse", "HEAD")
+
+    report = replay(repo, root, threshold=0.5, commit=False)
+
+    assert [v.comment.text for v in report.removed] == ["Increment i"]
+    assert git(repo, "rev-parse", "HEAD") == head and (repo / "a.py").read_text() == PYTHON

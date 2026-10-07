@@ -25,6 +25,12 @@ class KeywordJudge:
         return 0.9 if "because" in comment.text else 0.1
 
 
+@pytest.fixture(autouse=True)
+def isolated_git_config(tmp_path, monkeypatch):
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+
+
 @pytest.fixture
 def repo(tmp_path):
     git(tmp_path, "init", "-q", "-b", "main")

@@ -23,8 +23,17 @@ class Cleanup:
         head = self._repo.head()
         if self._should_skip(head):
             return None
+        return self._clean(head, commit)
+
+    def replay(self, since: Revision, commit: bool = True) -> CleanupReport | None:
+        if self._repo.operation_in_progress():
+            return None
+        head = self._repo.head()
+        return self._clean(Revision(head.sha, since.parents[:1], "", name=f"{since.sha[:7]}^..{head.sha[:7]}"), commit)
+
+    def _clean(self, revision: Revision, commit: bool) -> CleanupReport:
         kept, removed, skipped, edits = [], [], [], {}
-        for path, source, verdicts in self._judged(head):
+        for path, source, verdicts in self._judged(revision):
             useless = [v for v in verdicts if not v.keep]
             kept += [v for v in verdicts if v.keep]
             if not useless:
@@ -40,7 +49,7 @@ class Cleanup:
                 continue
             removed += useless
             edits[path] = cleaned
-        report = CleanupReport(head, tuple(kept), tuple(removed), tuple(skipped))
+        report = CleanupReport(revision, tuple(kept), tuple(removed), tuple(skipped))
         if commit and edits:
             for path, content in edits.items():
                 self._repo.write(path, content)
@@ -59,7 +68,7 @@ class Cleanup:
 
     def message(self, report: CleanupReport) -> str:
         count = len(report.removed)
-        short = report.source.sha[:7]
+        short = report.source.label
         locations = [f"{v.comment.path}:{v.comment.start_line}" for v in report.removed]
         width = max(map(len, locations))
         lines = [

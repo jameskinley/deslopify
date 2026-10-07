@@ -24,6 +24,9 @@ def main(argv: list[str] | None = None) -> int:
     target.add_argument("commit", nargs="?", help="the commit to check (default: the last commit, exactly as the hook would)")
     target.add_argument("--staging", "--staged", action="store_true", help="check the staged changes instead")
     commands.add_parser("run", help="clean up the last commit (what the hook runs)")
+    replays = commands.add_parser("replay", help="re-judge every comment added from <commit> to HEAD at the current threshold, removing the useless ones in one new commit")
+    replays.add_argument("commit", help="the first commit to re-judge")
+    replays.add_argument("--check", action="store_true", help="only show what would be removed; change nothing")
     updates = commands.add_parser("update", help="update deslopify to the latest release on its remote")
     updates.add_argument("--check", action="store_true", help="only report whether an update is available")
     args = parser.parse_args(argv)
@@ -106,12 +109,41 @@ def check(repo: GitRepository, args: argparse.Namespace) -> int:
         print("Nothing to check: the last commit is a merge, revert or deslopify commit, or a rebase or merge is in progress.\n"
               "To check something else, run `deslopify check <commit>` or `deslopify check --staging`.")
         return 0
+    _print_table(repo, cleaner, report)
+    return 0
+
+
+def replay(repo: GitRepository, args: argparse.Namespace) -> int:
+    judge = make_judge()
+    cleaner = cleanup(repo, judge)
+    try:
+        since = repo.revision(args.commit)
+    except subprocess.CalledProcessError:
+        print(f"deslopify: {args.commit} isn't a commit in this repository", file=sys.stderr)
+        return 1
+    report = cleaner.replay(since, commit=not args.check)
+    _record(repo, judge, report, "replay")
+    _log_report(report)
+    if report is None:
+        print("deslopify: a rebase, merge, cherry-pick or revert is in progress; finish it first", file=sys.stderr)
+        return 1
+    if args.check:
+        _print_table(repo, cleaner, report)
+    elif report.commit:
+        print(f"Removed {len(report.removed)} comment(s) in {report.commit[:7]}; `git revert {report.commit[:7]}` to undo")
+    else:
+        print(f"Nothing to remove in {report.source.label}")
+    _print_skipped(report)
+    return 0
+
+
+def _print_table(repo: GitRepository, cleaner: Cleanup, report: CleanupReport) -> None:
     origin = "deslopify.threshold" if repo.config("deslopify.threshold") else "default"
     print(f"Comments added in {report.source.label}. Threshold {cleaner.threshold:.2f} ({origin}): comments scoring above it are kept.\n")
     decisions = [(v, "keep") for v in report.kept] + [(v, "remove") for v in report.removed] + [(v, "skip") for v in report.skipped]
     if not decisions:
         print("No new comments.")
-        return 0
+        return
     decisions.sort(key=lambda d: (d[0].comment.path, d[0].comment.start_line))
     print(_table(("Score", "Decision", "Location", "Comment"),
                  [(f"{v.usefulness:.2f}", decision, f"{v.comment.path}:{v.comment.start_line}", shorten(v.comment.text, 80))
@@ -120,7 +152,6 @@ def check(repo: GitRepository, args: argparse.Namespace) -> int:
     if report.skipped:
         summary += f", {len(report.skipped)} skipped (the file has uncommitted changes or wouldn't parse; see .git/deslopify/deslopify.log)"
     print(summary + ".")
-    return 0
 
 
 def _table(header: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
@@ -188,4 +219,4 @@ def _print_skipped(report: CleanupReport) -> None:
         print(f"deslopify: skipped {path}; the reason is in .git/deslopify/deslopify.log", file=sys.stderr)
 
 
-COMMANDS = {"install": install, "uninstall": uninstall, "check": check, "run": run}
+COMMANDS = {"install": install, "uninstall": uninstall, "check": check, "run": run, "replay": replay}

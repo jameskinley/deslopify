@@ -126,3 +126,24 @@ def test_check_an_unknown_commit(repo, check, capsys):
 
     assert code == 1
     assert "notacommit isn't a commit in this repository" in output
+
+
+def test_replay_check_shows_the_range_as_a_table(repo, check, capsys):
+    commit_file(repo, "seed.txt", "seed\n")
+    commit_file(repo, "a.py", PYTHON)
+    first = git(repo, "rev-parse", "--short", "HEAD").strip()
+
+    code = main(["replay", first, "--check"])
+    output = capsys.readouterr().out
+
+    assert code == 0
+    assert f"Comments added in {first}^..{first}." in output
+    assert ["0.10", "remove", "a.py:1", "Increment i"] in rows(output)
+    assert (repo / "a.py").read_text() == PYTHON
+
+
+def test_replay_an_unknown_commit(repo, check, capsys):
+    commit_file(repo, "a.py", PYTHON)
+
+    assert main(["replay", "notacommit"]) == 1
+    assert "notacommit isn't a commit in this repository" in capsys.readouterr().err

@@ -30,10 +30,11 @@ class Revision:
     sha: str
     parents: tuple[str, ...]
     message: str
+    name: str = ""
 
     @property
     def label(self) -> str:
-        return self.sha[:7] if self.sha else "the staged changes"
+        return self.name or (self.sha[:7] if self.sha else "the staged changes")
 
 
 @dataclass(frozen=True)

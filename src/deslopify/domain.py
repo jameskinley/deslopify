@@ -37,7 +37,7 @@ class CleanupReport:
     source: Revision
     kept: tuple[Verdict, ...]
     removed: tuple[Verdict, ...]
-    skipped: tuple[str, ...]
+    skipped: tuple[Verdict, ...]
     commit: str | None = None
 
 

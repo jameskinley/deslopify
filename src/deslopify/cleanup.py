@@ -15,6 +15,10 @@ class Cleanup:
         self._threshold = threshold
         self._subject = subject
 
+    @property
+    def threshold(self) -> float:
+        return self._threshold
+
     def run(self, commit: bool = True) -> CleanupReport | None:
         head = self._repo.head()
         if self._should_skip(head):
@@ -31,12 +35,12 @@ class Cleanup:
                 continue
             if self._repo.has_uncommitted_changes(path):
                 LOG.warning("%s: skipped %d comment(s) because the file has uncommitted changes", path, len(useless))
-                skipped.append(path)
+                skipped += useless
                 continue
             cleaned = self._syntax.without(source, [v.comment for v in useless])
             if not self._still_valid(path, source, cleaned):
                 LOG.warning("%s: skipped %d comment(s) because removing them would stop the file parsing", path, len(useless))
-                skipped.append(path)
+                skipped += useless
                 continue
             removed += useless
             edits[path] = cleaned
@@ -58,7 +62,7 @@ class Cleanup:
             "",
             f"deslopify judged these comments, added in {short}, as not useful:",
             "",
-            *(f"  {location:<{width}}  {v.usefulness:.2f}  {_shorten(v.comment.text)}" for location, v in zip(locations, report.removed)),
+            *(f"  {location:<{width}}  {v.usefulness:.2f}  {shorten(v.comment.text)}" for location, v in zip(locations, report.removed)),
             "",
             f"Kept {_plural(len(report.kept), 'comment')}. Threshold {self._threshold:.2f}, {self._judge.description}.",
             "Run `git revert <this commit>` to restore them.",
@@ -86,5 +90,5 @@ def _plural(count: int, noun: str) -> str:
     return f"{count} {noun}{'' if count == 1 else 's'}"
 
 
-def _shorten(text: str, width: int = 72) -> str:
+def shorten(text: str, width: int = 72) -> str:
     return text if len(text) <= width else text[:width - 1] + "…"

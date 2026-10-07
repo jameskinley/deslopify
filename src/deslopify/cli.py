@@ -7,7 +7,7 @@ import time
 from importlib.metadata import version
 
 from . import hook, logs, update
-from .cleanup import Cleanup
+from .cleanup import Cleanup, shorten
 from .domain import CleanupReport, CommentJudge
 from .git_repo import GitRepository
 from .syntax import SYNTAX, syntax_for
@@ -85,18 +85,37 @@ def uninstall(repo: GitRepository) -> int:
 
 def check(repo: GitRepository) -> int:
     judge = make_judge()
-    report = cleanup(repo, judge).run(commit=False)
+    cleaner = cleanup(repo, judge)
+    report = cleaner.run(commit=False)
     _record(repo, judge, report, "check")
     _log_report(report)
     if report is None:
-        print("Nothing to check: HEAD is a merge or a deslopify commit, or a rebase or merge is in progress")
+        print("Nothing to check: HEAD is a merge, revert or deslopify commit, or a rebase or merge is in progress")
         return 0
-    verdicts = sorted(report.kept + report.removed, key=lambda v: (v.comment.path, v.comment.start_line))
-    for verdict in verdicts:
-        action = "keep  " if verdict.keep else "remove"
-        print(f"{action}  {verdict.usefulness:.2f}  {verdict.comment.path}:{verdict.comment.start_line}  {verdict.comment.text}")
-    _print_skipped(report)
+    origin = "deslopify.threshold" if repo.config("deslopify.threshold") else "default"
+    print(f"Comments added in {report.source.sha[:7]}. Threshold {cleaner.threshold:.2f} ({origin}): comments scoring above it are kept.\n")
+    decisions = [(v, "keep") for v in report.kept] + [(v, "remove") for v in report.removed] + [(v, "skip") for v in report.skipped]
+    if not decisions:
+        print("No new comments.")
+        return 0
+    decisions.sort(key=lambda d: (d[0].comment.path, d[0].comment.start_line))
+    print(_table(("Score", "Decision", "Location", "Comment"),
+                 [(f"{v.usefulness:.2f}", decision, f"{v.comment.path}:{v.comment.start_line}", shorten(v.comment.text, 80))
+                  for v, decision in decisions]))
+    summary = f"\n{len(report.kept)} kept, {len(report.removed)} to remove"
+    if report.skipped:
+        summary += f", {len(report.skipped)} skipped (the file has uncommitted changes or wouldn't parse; see .git/deslopify/deslopify.log)"
+    print(summary + ".")
     return 0
+
+
+def _table(header: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
+    widths = [max(len(row[i]) for row in (header, *rows)) for i in range(len(header))]
+
+    def line(cells) -> str:
+        return "  ".join(cell.ljust(width) for cell, width in zip(cells, widths)).rstrip()
+
+    return "\n".join([line(header), line(["-" * width for width in widths]), *map(line, rows)])
 
 
 def run(repo: GitRepository) -> int:
@@ -144,13 +163,14 @@ def _log_report(report: CleanupReport | None) -> None:
     if report is None:
         logs.LOG.info("nothing to do: HEAD is a merge, revert or deslopify commit, or an operation is in progress")
         return
-    judged = len(report.kept) + len(report.removed)
-    logs.LOG.info("%s: judged %d comments: kept %d, removed %d%s", report.source.sha[:7], judged, len(report.kept),
-                  len(report.removed), f", cleanup commit {report.commit[:7]}" if report.commit else "")
+    judged = len(report.kept) + len(report.removed) + len(report.skipped)
+    logs.LOG.info("%s: judged %d comments: kept %d, removed %d%s%s", report.source.sha[:7], judged, len(report.kept),
+                  len(report.removed), f", skipped {len(report.skipped)}" if report.skipped else "",
+                  f", cleanup commit {report.commit[:7]}" if report.commit else "")
 
 
 def _print_skipped(report: CleanupReport) -> None:
-    for path in report.skipped:
+    for path in sorted({v.comment.path for v in report.skipped}):
         print(f"deslopify: skipped {path}; the reason is in .git/deslopify/deslopify.log", file=sys.stderr)
 
 

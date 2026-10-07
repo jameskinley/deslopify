@@ -63,7 +63,7 @@ def test_files_with_uncommitted_changes_are_skipped_and_staged_work_is_kept(repo
 
     report = cleanup(repo)
 
-    assert report.skipped == ("a.py",)
+    assert {v.comment.path for v in report.skipped} == {"a.py"}
     assert [v.comment.text for v in report.removed] == ["Set b"]
     assert git(repo, "show", "--name-only", "--format=", "HEAD").split() == ["b.py"]
     assert (repo / "a.py").read_text() == PYTHON + "more = 1\n"

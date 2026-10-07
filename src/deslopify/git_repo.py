@@ -30,15 +30,23 @@ class GitRepository:
         return result.stdout.strip() if result.returncode == 0 else None
 
     def head(self) -> Revision:
-        sha, parents, message = self.git("log", "-1", "--format=%H%x00%P%x00%B").split("\x00", 2)
+        return self.revision("HEAD")
+
+    def revision(self, ref: str) -> Revision:
+        sha, parents, message = self.git("log", "-1", "--format=%H%x00%P%x00%B", ref, "--").split("\x00", 2)
         return Revision(sha, tuple(parents.split()), message)
+
+    def staged(self) -> Revision:
+        head = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD"], cwd=self.root, capture_output=True, text=True, env=_env())
+        return Revision("", (head.stdout.strip(),) if head.returncode == 0 else (), "")
 
     def operation_in_progress(self) -> bool:
         return any((self.git_dir / name).exists() for name in IN_PROGRESS)
 
     def added_lines(self, revision: Revision) -> dict[str, set[int]]:
         base = revision.parents[0] if revision.parents else EMPTY_TREE
-        diff = self.git("-c", "core.quotePath=false", "diff", "--unified=0", "--no-color", "--no-ext-diff", "-M", base, revision.sha)
+        compare = [base, revision.sha] if revision.sha else ["--cached", base]
+        diff = self.git("-c", "core.quotePath=false", "diff", "--unified=0", "--no-color", "--no-ext-diff", "-M", *compare)
         added: dict[str, set[int]] = {}
         path = None
         for line in diff.splitlines():

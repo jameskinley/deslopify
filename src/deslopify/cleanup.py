@@ -24,11 +24,7 @@ class Cleanup:
         if self._should_skip(head):
             return None
         kept, removed, skipped, edits = [], [], [], {}
-        for path, added in self._repo.added_lines(head).items():
-            if not self._syntax.supports(path):
-                continue
-            source = self._repo.show(head, path)
-            verdicts = [self._judge_comment(c, source) for c in self._syntax.comments(path, source) if set(c.lines) <= added]
+        for path, source, verdicts in self._judged(head):
             useless = [v for v in verdicts if not v.keep]
             kept += [v for v in verdicts if v.keep]
             if not useless:
@@ -50,6 +46,16 @@ class Cleanup:
                 self._repo.write(path, content)
             report = replace(report, commit=self._repo.commit(list(edits), self.message(report)))
         return report
+
+    def review(self, revision: Revision) -> CleanupReport:
+        verdicts = [verdict for _, _, judged in self._judged(revision) for verdict in judged]
+        return CleanupReport(revision, tuple(v for v in verdicts if v.keep), tuple(v for v in verdicts if not v.keep), ())
+
+    def _judged(self, revision: Revision):
+        for path, added in self._repo.added_lines(revision).items():
+            if self._syntax.supports(path):
+                source = self._repo.show(revision, path)
+                yield path, source, [self._judge_comment(c, source) for c in self._syntax.comments(path, source) if set(c.lines) <= added]
 
     def message(self, report: CleanupReport) -> str:
         count = len(report.removed)

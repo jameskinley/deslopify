@@ -63,3 +63,66 @@ def test_check_includes_comments_in_files_it_would_skip(repo, check):
 
     assert ["0.10", "skip", "a.py:1", "Increment i"] in rows(output)
     assert "1 kept, 0 to remove, 1 skipped" in output
+
+
+def check_with(capsys, *args):
+    code = main(["check", *args])
+    captured = capsys.readouterr()
+    return code, captured.out + captured.err
+
+
+def test_check_a_given_commit(repo, check, capsys):
+    commit_file(repo, "a.py", PYTHON)
+    first = git(repo, "rev-parse", "--short", "HEAD").strip()
+    commit_file(repo, "b.py", "# Set b\nb = 1\n")
+
+    code, output = check_with(capsys, first)
+
+    assert code == 0
+    assert f"Comments added in {first}." in output
+    assert ["0.10", "remove", "a.py:1", "Increment i"] in rows(output)
+    assert not any(row[2:3] == ["b.py:1"] for row in rows(output))
+
+
+def test_check_suggests_alternatives_when_the_last_commit_is_a_deslopify_commit(repo, check, capsys):
+    commit_file(repo, "a.py", PYTHON)
+    main(["run"])
+
+    code, output = check_with(capsys)
+    assert "deslopify check <commit>" in output and "deslopify check --staging" in output
+
+    code, output = check_with(capsys, "HEAD~1")
+    assert ["0.10", "remove", "a.py:1", "Increment i"] in rows(output)
+
+
+@pytest.mark.parametrize("flag", ["--staging", "--staged"])
+def test_check_the_staged_changes(repo, check, capsys, flag):
+    commit_file(repo, "seed.txt", "seed\n")
+    (repo / "a.py").write_text(PYTHON)
+    git(repo, "add", "a.py")
+    (repo / "a.py").write_text(PYTHON + "# Unstaged note\nz = 1\n")
+
+    code, output = check_with(capsys, flag)
+
+    assert code == 0
+    assert "Comments added in the staged changes." in output
+    assert ["0.10", "remove", "a.py:1", "Increment i"] in rows(output)
+    assert "Unstaged note" not in output
+
+
+def test_check_staged_changes_before_the_first_commit(repo, check, capsys):
+    (repo / "a.py").write_text(PYTHON)
+    git(repo, "add", "a.py")
+
+    code, output = check_with(capsys, "--staging")
+
+    assert ["0.90", "keep", "a.py:3", "Retry because the API is flaky"] in rows(output)
+
+
+def test_check_an_unknown_commit(repo, check, capsys):
+    commit_file(repo, "a.py", PYTHON)
+
+    code, output = check_with(capsys, "notacommit")
+
+    assert code == 1
+    assert "notacommit isn't a commit in this repository" in output

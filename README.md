@@ -18,7 +18,7 @@ Run these inside a repository:
 |---|---|
 | `deslopify install` | Writes `.git/hooks/post-commit`, respecting `core.hooksPath`, and downloads the model. It won't replace a hook it didn't write; if you have one, it prints the line to add to yours. |
 | `deslopify uninstall` | Removes the hook, if deslopify wrote it. |
-| `deslopify check` | Shows a table of every comment the last commit added, with its score, the decision (keep, remove or skip) and the threshold in use. It changes nothing. |
+| `deslopify check [<commit> \| --staging]` | Shows a table of every comment added, with its score, the decision (keep, remove or skip) and the threshold in use. With no argument it checks the last commit, exactly as the hook would; give it a commit to check that one, or `--staging` to check what's staged. It changes nothing. |
 | `deslopify run` | Cleans up the last commit now. This is what the hook runs; use it by hand if you skipped the hook. |
 | `deslopify update` | Updates to the newest `vX.Y.Z` release tag on the remote (`Source` in `pyproject.toml`). `--check` only reports whether one is available. |
 | `deslopify --version` | Prints the installed version, to confirm an update was picked up. `system-install.sh` prints it too. |

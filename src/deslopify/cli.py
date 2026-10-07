@@ -19,7 +19,10 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("install", help="install the post-commit hook in this repository and download the model")
     commands.add_parser("uninstall", help="remove the post-commit hook")
-    commands.add_parser("check", help="show what would be removed from the last commit, without changing anything")
+    checks = commands.add_parser("check", help="show the score of every comment the last commit, a given commit or the staged changes add; changes nothing")
+    target = checks.add_mutually_exclusive_group()
+    target.add_argument("commit", nargs="?", help="the commit to check (default: the last commit, exactly as the hook would)")
+    target.add_argument("--staging", "--staged", action="store_true", help="check the staged changes instead")
     commands.add_parser("run", help="clean up the last commit (what the hook runs)")
     updates = commands.add_parser("update", help="update deslopify to the latest release on its remote")
     updates.add_argument("--check", action="store_true", help="only report whether an update is available")
@@ -31,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     started = time.perf_counter()
     logs.LOG.info("%s started (deslopify %s)", args.command, version("deslopify"))
     try:
-        code = COMMANDS[args.command](repo)
+        code = COMMANDS[args.command](repo, args)
     except Exception as error:
         logs.LOG.exception("%s failed after %.1fs", args.command, time.perf_counter() - started)
         if args.command != "run":
@@ -63,7 +66,7 @@ def update_to_latest(check_only: bool) -> int:
     return subprocess.run([sys.executable, "-m", "deslopify", "--version"]).returncode
 
 
-def install(repo: GitRepository) -> int:
+def install(repo: GitRepository, args: argparse.Namespace) -> int:
     try:
         path = hook.install(repo)
     except hook.HookError as error:
@@ -77,23 +80,34 @@ def install(repo: GitRepository) -> int:
     return 0
 
 
-def uninstall(repo: GitRepository) -> int:
+def uninstall(repo: GitRepository, args: argparse.Namespace) -> int:
     path = hook.uninstall(repo)
     print(f"Removed {path}" if path else "No deslopify hook installed")
     return 0
 
 
-def check(repo: GitRepository) -> int:
+def check(repo: GitRepository, args: argparse.Namespace) -> int:
     judge = make_judge()
     cleaner = cleanup(repo, judge)
-    report = cleaner.run(commit=False)
+    if args.staging:
+        report = cleaner.review(repo.staged())
+    elif args.commit:
+        try:
+            revision = repo.revision(args.commit)
+        except subprocess.CalledProcessError:
+            print(f"deslopify: {args.commit} isn't a commit in this repository", file=sys.stderr)
+            return 1
+        report = cleaner.review(revision)
+    else:
+        report = cleaner.run(commit=False)
     _record(repo, judge, report, "check")
     _log_report(report)
     if report is None:
-        print("Nothing to check: HEAD is a merge, revert or deslopify commit, or a rebase or merge is in progress")
+        print("Nothing to check: the last commit is a merge, revert or deslopify commit, or a rebase or merge is in progress.\n"
+              "To check something else, run `deslopify check <commit>` or `deslopify check --staging`.")
         return 0
     origin = "deslopify.threshold" if repo.config("deslopify.threshold") else "default"
-    print(f"Comments added in {report.source.sha[:7]}. Threshold {cleaner.threshold:.2f} ({origin}): comments scoring above it are kept.\n")
+    print(f"Comments added in {report.source.label}. Threshold {cleaner.threshold:.2f} ({origin}): comments scoring above it are kept.\n")
     decisions = [(v, "keep") for v in report.kept] + [(v, "remove") for v in report.removed] + [(v, "skip") for v in report.skipped]
     if not decisions:
         print("No new comments.")
@@ -118,7 +132,7 @@ def _table(header: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
     return "\n".join([line(header), line(["-" * width for width in widths]), *map(line, rows)])
 
 
-def run(repo: GitRepository) -> int:
+def run(repo: GitRepository, args: argparse.Namespace) -> int:
     if os.environ.get("DESLOPIFY_SKIP") == "1":
         logs.LOG.info("skipped: DESLOPIFY_SKIP is set")
         return 0
@@ -164,7 +178,7 @@ def _log_report(report: CleanupReport | None) -> None:
         logs.LOG.info("nothing to do: HEAD is a merge, revert or deslopify commit, or an operation is in progress")
         return
     judged = len(report.kept) + len(report.removed) + len(report.skipped)
-    logs.LOG.info("%s: judged %d comments: kept %d, removed %d%s%s", report.source.sha[:7], judged, len(report.kept),
+    logs.LOG.info("%s: judged %d comments: kept %d, removed %d%s%s", report.source.label, judged, len(report.kept),
                   len(report.removed), f", skipped {len(report.skipped)}" if report.skipped else "",
                   f", cleanup commit {report.commit[:7]}" if report.commit else "")
 

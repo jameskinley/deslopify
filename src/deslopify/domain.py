@@ -31,6 +31,10 @@ class Revision:
     parents: tuple[str, ...]
     message: str
 
+    @property
+    def label(self) -> str:
+        return self.sha[:7] if self.sha else "the staged changes"
+
 
 @dataclass(frozen=True)
 class CleanupReport:
@@ -57,6 +61,8 @@ class CommentJudge(Protocol):
 
 class Repository(Protocol):
     def head(self) -> Revision: ...
+    def revision(self, ref: str) -> Revision: ...
+    def staged(self) -> Revision: ...
     def operation_in_progress(self) -> bool: ...
     def added_lines(self, revision: Revision) -> dict[str, set[int]]: ...
     def show(self, revision: Revision, path: str) -> str: ...

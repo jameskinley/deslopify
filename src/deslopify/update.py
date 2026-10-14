@@ -1,7 +1,6 @@
 import json
 import re
 import subprocess
-import sys
 from importlib.metadata import distribution, version
 
 Release = tuple[int, int, int]
@@ -35,5 +34,5 @@ def is_editable() -> bool:
 
 
 def install(url: str, release: Release) -> None:
-    subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
+    subprocess.run(["uv", "tool", "install", "--quiet", "--managed-python", "--force",
                     f"deslopify @ git+{url}@v{label(release)}"], check=True)

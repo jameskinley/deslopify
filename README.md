@@ -5,7 +5,7 @@ After each commit, deslopify removes the comments that commit added which don't 
 ## Install
 
 ```sh
-./system-install.sh    # once per machine (Python 3.10+): installs the `deslopify` command; re-run to update
+uv tool install --managed-python --reinstall .    # once per machine, from this checkout: installs the `deslopify` command; re-run to update
 cd your-repo
 deslopify install      # once per repo: adds the post-commit hook, downloads the model (~1.7 GB, first time only)
 ```
@@ -22,7 +22,7 @@ Run these inside a repository:
 | `deslopify replay <commit> [--check]` | Re-judges every comment added from `<commit>` to HEAD at the current threshold (for example after raising it) and removes the useless ones in one new commit. History isn't rewritten, and comments from before `<commit>` are left alone. `--check` shows the table and changes nothing. |
 | `deslopify run` | Cleans up the last commit now. This is what the hook runs; use it by hand if you skipped the hook. |
 | `deslopify update` | Updates to the newest `vX.Y.Z` release tag on the remote (`Source` in `pyproject.toml`). `--check` only reports whether one is available. |
-| `deslopify --version` | Prints the installed version, to confirm an update was picked up. `system-install.sh` prints it too. |
+| `deslopify --version` | Prints the installed version, to confirm an update was picked up. |
 
 ## How it works
 
@@ -59,3 +59,10 @@ git config --global deslopify.subject "chore: remove {count} redundant comments"
 The commit body always lists each removed comment's location, score and text, and ends with a `Deslopify: <sha>` trailer. To skip once, run `DESLOPIFY_SKIP=1 git commit …`.
 
 Every run is logged to `.git/deslopify/deslopify.log`: what it judged, removed and skipped, and why, how long it took, and a full traceback if it fails, including native crashes.
+
+## Development
+
+```sh
+uv sync              # creates .venv with the dev dependencies
+uv run pytest        # add `-m model` for the slow tests that load the Laya checkpoint
+```
